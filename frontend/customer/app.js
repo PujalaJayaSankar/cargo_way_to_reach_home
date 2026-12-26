@@ -158,7 +158,7 @@
       h('header', { class: 'app-header' },
         h('div', { class: 'app-brand' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo'), h('div', { class: 'brand-sub' }, 'Book a tempo or pickup'))),
+          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Book a tempo or pickup'))),
         h('a', { class: 'avatar', href: '#/account', 'aria-label': 'Your account' }, initial)),
       h('main', { class: 'app-main', id: 'main-content' }, inner),
       bottomNav(active));
@@ -406,7 +406,7 @@
       const card = h('div', { class: 'login-card' },
         h('div', { class: 'login-brand' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo'), h('div', { class: 'brand-sub' }, 'Book a tempo or pickup'))),
+          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Book a tempo or pickup'))),
         h('h1', {}, mode === 'signin' ? 'Sign in to book' : 'Create a customer account'),
         h('p', { class: 'login-sub' }, mode === 'signin'
           ? 'Enter the phone number of your account. We send you a 6-digit code.'
@@ -1182,7 +1182,7 @@
       if (b.status === 'COMPLETED') {
         nodes.push(h('div', { class: 'card status-card' },
           h('h2', {}, 'Trip completed'),
-          h('p', {}, `Thanks for riding with Cargo.${b.timestamps.completed_at ? ' Finished ' + fmtDateTime(b.timestamps.completed_at) + '.' : ''}`)));
+          h('p', {}, `Thanks for riding with Cargo_Way_To_Home.${b.timestamps.completed_at ? ' Finished ' + fmtDateTime(b.timestamps.completed_at) + '.' : ''}`)));
         nodes.push(driverCard(b));
         nodes.push(timelineCard('COMPLETED'));
         nodes.push(routeSummary(b.pickup, b.dropoff));

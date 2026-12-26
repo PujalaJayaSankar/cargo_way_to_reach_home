@@ -453,7 +453,7 @@
       h('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': 'Main navigation' },
         h('div', { class: 'brand' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo'), h('div', { class: 'brand-sub' }, 'Admin Console'))),
+          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Admin Console'))),
         h('nav', { class: 'nav' }, navItems),
         h('div', { class: 'sidebar-foot' },
           h('div', { class: 'env-badge' }, 'LOCAL'),
@@ -510,7 +510,7 @@
       return;
     }
 
-    document.title = `${route.title} · Cargo Admin Console`;
+    document.title = `${route.title} · Cargo_Way_To_Home Admin Console`;
     const content = h('div', { class: 'content-inner' });
     app.replaceChildren(buildShell(path, route.title, content, s.user));
     closeSidebar();
@@ -693,7 +693,7 @@
   }
 
   function renderLogin(notice) {
-    document.title = 'Sign in · Cargo Admin Console';
+    document.title = 'Sign in · Cargo_Way_To_Home Admin Console';
     if (state.loginTimer) {
       clearInterval(state.loginTimer);
       state.loginTimer = null;
@@ -854,7 +854,7 @@
     const card = h('div', { class: 'login-card' },
       h('div', { class: 'login-brand' },
         h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-        h('div', {}, h('div', { class: 'brand-name', style: 'color:#0F172A' }, 'Cargo'), h('div', { class: 'brand-sub', style: 'color:#475569' }, 'Admin Console'))),
+        h('div', {}, h('div', { class: 'brand-name', style: 'color:#0F172A' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub', style: 'color:#475569' }, 'Admin Console'))),
       h('h1', {}, 'Staff sign in'),
       h('p', { class: 'page-sub' }, 'Sign in with your staff phone number. We send a 6-digit code.'),
       phoneStep,

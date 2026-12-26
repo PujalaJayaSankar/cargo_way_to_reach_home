@@ -28,11 +28,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Cargo mobile app: a WebView wrapper for the Cargo web apps (customer, driver, admin).
+ * Cargo_Way_To_Home mobile app: a WebView wrapper for the Cargo web apps (customer, driver, admin).
  * The server address is saved on the device and can be changed at any time.
  */
 public class MainActivity extends Activity {
-    private static final String DEFAULT_URL = "https://avon-unlimited-caring-poem.trycloudflare.com";
+    private static final String DEFAULT_URL = "https://cargo-way-to-home.onrender.com";
     private static final String PREFS = "cargo_prefs";
     private static final String KEY_URL = "server_url";
     private static final int REQ_LOCATION = 41;
@@ -80,14 +80,14 @@ public class MainActivity extends Activity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
 
         TextView title = new TextView(this);
-        title.setText("Cargo");
+        title.setText("Cargo_Way_To_Home");
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
         title.setTextColor(Color.parseColor("#0F172A"));
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
         TextView info = new TextView(this);
-        info.setText("On-demand cargo transport. Enter the server address for your Cargo site. The app opens the customer, driver and admin pages from that server.");
+        info.setText("On-demand cargo transport. Enter the server address for your Cargo_Way_To_Home site. The app opens the customer, driver and admin pages from that server.");
         info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         info.setTextColor(Color.parseColor("#334155"));
         info.setGravity(Gravity.CENTER);
@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         box.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView note = new TextView(this);
-        note.setText("Demo server (works on mobile data and Wi-Fi while the demo server is running):\n" + DEFAULT_URL + "\n\nOn the same Wi-Fi, you can also use http://<computer-IP>:3000");
+        note.setText("Server (works on mobile data and Wi-Fi):\n" + DEFAULT_URL + "\n\nThe free server can sleep when it has no traffic. The first open can take 30-60 seconds.");
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         note.setTextColor(Color.parseColor("#64748B"));
         note.setPadding(0, dp(10), 0, dp(20));
@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
         mask.setBackgroundColor(Color.WHITE);
         mask.setClickable(true);
         TextView text = new TextView(this);
-        text.setText("Loading Cargo...");
+        text.setText("Loading Cargo_Way_To_Home...");
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         text.setTextColor(Color.parseColor("#0F172A"));
         mask.addView(text, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
         box.addView(title);
 
         TextView info = new TextView(this);
-        info.setText("Check your internet connection. Also check that the Cargo server is running at:\n" + baseUrl + "\n\nDetails: " + detail);
+        info.setText("Check your internet connection. Also check that the Cargo_Way_To_Home server is running at:\n" + baseUrl + "\n\nDetails: " + detail);
         info.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         info.setTextColor(Color.parseColor("#334155"));
         info.setGravity(Gravity.CENTER);

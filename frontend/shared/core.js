@@ -634,7 +634,7 @@
     const card = h('div', { class: 'login-card' },
       h('div', { class: 'login-brand' },
         h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-        h('div', {}, h('div', { class: 'brand-name' }, 'Cargo'), h('div', { class: 'brand-sub' }, 'On-demand transport'))),
+        h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'On-demand transport'))),
       h('h1', {}, heading),
       h('p', { class: 'login-sub' }, sub),
       phoneStep,

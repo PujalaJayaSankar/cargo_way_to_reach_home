@@ -190,7 +190,7 @@
       h('header', { class: 'app-header' },
         h('div', { class: 'app-brand' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo'), h('div', { class: 'brand-sub' }, 'Driver'))),
+          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Driver'))),
         h('a', { class: 'avatar', href: '#/account', 'aria-label': 'Your account' }, initial)),
       h('main', { class: 'app-main', id: 'main-content' }, inner),
       bottomNav(active));
@@ -476,7 +476,7 @@
       const card = h('div', { class: 'login-card login-card-wide' },
         h('div', { class: 'login-brand' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
-          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo'), h('div', { class: 'brand-sub' }, 'Driver app'))),
+          h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Driver app'))),
         h('h1', {}, mode === 'signin' ? 'Sign in to drive' : 'Become a driver'),
         h('p', { class: 'login-sub' }, mode === 'signin'
           ? 'Enter your driver phone number. We send you a 6-digit code.'

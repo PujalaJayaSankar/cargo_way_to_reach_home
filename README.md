@@ -107,11 +107,11 @@ Notes
 
 `mobile/cargo.apk` is a small Android app (21 KB, Android 7.0+) that opens the Cargo web apps from a server address. See `mobile/README.md` for details.
 
-- Install: copy `mobile/cargo.apk` to the phone, allow install from unknown sources, install and open **Cargo**. On first launch tap **Connect** to use the default server address.
-- Default server address in the APK: `https://avon-unlimited-caring-poem.trycloudflare.com` — a Cloudflare quick tunnel to the local API on port 3000. It works on mobile data and any Wi-Fi while the local API server and `cloudflared` run on this computer. On the same Wi-Fi, type `http://10.50.64.52:3000` instead. Change the address on the app's first screen or on the "Cannot reach the server" screen.
-- Start the server: `npm start`. Start the tunnel: `./mobile/.tools/cloudflared.exe tunnel --url http://localhost:3000 --no-autoupdate` (a new run gives a new address).
-- Rebuild: `bash mobile/build-apk.sh [default-server-url]`. The sign key is `mobile/cargo.keystore` (password `cargo123`).
-- The APK is a WebView wrapper. It does not bundle the web files; the server must run. The login code shows on the screen because the API runs in local mode.
+- Install: copy `mobile/cargo.apk` to the phone, allow install from unknown sources, install and open **Cargo_Way_To_Home**. On first launch tap **Connect** to use the default server address.
+- Default server address in the APK: `https://cargo-way-to-home.onrender.com` — the Render web service (see "Deploy on Render"). It works on mobile data and any Wi-Fi without this computer. The free plan sleeps after 15 minutes with no traffic; the first open can take 30–60 seconds.
+- Local test server: `npm start` on `http://localhost:3000`. On the same Wi-Fi, you can type `http://<computer-IP>:3000` on the app's first screen. Change the address on the app's first screen or on the "Cannot reach the server" screen.
+- Rebuild: `bash mobile/build-apk.sh [default-server-url]`. The sign key is `mobile/cargo.keystore` (password `cargo123`, kept out of git).
+- The APK is a WebView wrapper. It does not bundle the web files; the app needs the server at the address above. The login code shows on the screen because the server runs in demo mode (`NODE_ENV=development`).
 
 ## What each app does
 
@@ -205,7 +205,7 @@ Keep keys in environment variables or a local `.env` file (already ignored by gi
 
 - Android APK (this change):
   - Built `mobile/cargo.apk` with the Android SDK build-tools 35 (no Gradle): aapt2, javac, d8, zipalign, apksigner. `apksigner verify` passes (APK Signature Scheme v2 and v3), `zipalign -c 4` passes.
-  - `aapt2 dump badging` shows package `com.cargo.app`, version 1.0, label `Cargo`, min SDK 24, target SDK 34, launchable activity `com.cargo.app.MainActivity`, permissions INTERNET / ACCESS_NETWORK_STATE / ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION.
+  - `aapt2 dump badging` shows package `com.cargo.app`, version 1.0, label `Cargo_Way_To_Home`, min SDK 24, target SDK 34, launchable activity `com.cargo.app.MainActivity`, permissions INTERNET / ACCESS_NETWORK_STATE / ACCESS_FINE_LOCATION / ACCESS_COARSE_LOCATION.
   - The Cloudflare quick tunnel returned 200 for `/api/v1/health` and `/` through the public HTTPS address.
   - Not checked: install and use on a real Android phone (no phone or emulator connected; `adb devices` listed none). The WebView, geolocation prompt, back button and server address screens were compiled but not run on a device.
 - MongoDB migration: all storage moved from local SQLite to the MongoDB Atlas cluster in `backend/api/.env`.
