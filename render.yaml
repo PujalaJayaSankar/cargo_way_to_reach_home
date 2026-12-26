@@ -1,0 +1,30 @@
+# Render Blueprint: one free Node web service for the Cargo API and the web apps.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: cargo-app
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Render sets NODE_ENV=production by default. This demo has no SMS
+      # provider, so the login code is only returned outside production.
+      # Set this to "production" when a real SMS adapter is added.
+      - key: NODE_ENV
+        value: development
+      - key: MONGODB_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ESTIMATE_SECRET
+        generateValue: true
+      - key: SEED_ON_START
+        value: "true"
+      - key: SCHEDULER_ENABLED
+        value: "true"

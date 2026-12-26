@@ -1,0 +1,17 @@
+{
+  "name": "cargo-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-demand cargo transportation platform (TRD v1.2 implementation)",
+  "workspaces": [
+    "backend/validation",
+    "backend/api"
+  ],
+  "scripts": {
+    "build": "npm run build -w @cargo/validation && npm run build -w @cargo/api",
+    "test": "npm run test -w @cargo/api",
+    "start": "npm run start -w @cargo/api",
+    "seed": "npm run seed -w @cargo/api",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}

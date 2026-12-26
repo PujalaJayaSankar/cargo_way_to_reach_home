@@ -1,0 +1,674 @@
+/* Cargo driver app. Requires /shared/tokens.css and /shared/ui.css. */
+
+body {
+  background: #eef2f7;
+}
+
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--cargo-color-canvas);
+  box-shadow: 0 0 0 1px var(--cargo-color-line), 0 10px 40px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--cargo-color-white);
+  border-bottom: 1px solid var(--cargo-color-line);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-100);
+  color: var(--cargo-color-primary-700);
+  font-weight: 700;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  flex: none;
+}
+
+.app-main {
+  flex: 1;
+  padding: 16px 16px 108px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, 100%);
+  background: var(--cargo-color-white);
+  border-top: 1px solid var(--cargo-color-line);
+  display: flex;
+  z-index: 30;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+
+.tab {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 56px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--cargo-color-slate);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tab.active {
+  color: var(--cargo-color-primary-600);
+}
+
+.tab .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* ------------------------------------------------------------------ headings + shared bits */
+
+.page-title h1 {
+  font-size: 24px;
+  line-height: 30px;
+  margin: 0 0 4px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-title p {
+  margin: 0;
+  color: var(--cargo-color-slate);
+  font-size: 14.5px;
+}
+
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--cargo-color-primary-600);
+  font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.back-link .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.center {
+  text-align: center;
+}
+
+.form-stack {
+  display: grid;
+  gap: 12px;
+}
+
+/* ------------------------------------------------------------------ duty (online/offline) */
+
+.duty-card {
+  display: grid;
+  gap: 12px;
+}
+
+.duty-card.online {
+  border-color: #a7f3d0;
+  background: linear-gradient(180deg, var(--cargo-color-success-bg) 0%, #ffffff 72%);
+}
+
+.duty-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.duty-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cargo-color-muted);
+  margin-top: 5px;
+  flex: none;
+}
+
+.duty-card.online .duty-dot {
+  background: var(--cargo-color-success);
+  box-shadow: 0 0 0 4px #d1fae5;
+}
+
+.duty-card h2 {
+  margin: 0 0 2px;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.duty-card p {
+  margin: 0;
+  color: var(--cargo-color-slate);
+  font-size: 14px;
+}
+
+.active-card {
+  display: grid;
+  gap: 10px;
+  border-color: #bfdbfe;
+  background: linear-gradient(180deg, var(--cargo-color-primary-50) 0%, #ffffff 72%);
+}
+
+.active-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------------ offer sheet */
+
+.offer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.offer-card {
+  width: min(480px, 100%);
+  background: var(--cargo-color-white);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.2);
+  display: grid;
+  gap: 12px;
+  animation: sheet-up 200ms ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.offer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.offer-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cargo-color-slate);
+}
+
+.offer-count {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #92400e;
+  background: var(--cargo-color-accent-100);
+  border: 1px solid #fde68a;
+  border-radius: var(--cargo-radius-pill);
+  padding: 3px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-card h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.offer-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.offer-meta {
+  font-size: 13px;
+  color: var(--cargo-color-slate);
+}
+
+.offer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+/* ------------------------------------------------------------------ route / fare / status */
+
+.route-line {
+  display: grid;
+  gap: 10px;
+}
+
+.route-point {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 8px;
+  align-items: start;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+.route-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex: none;
+}
+
+.route-dot.a {
+  background: var(--cargo-color-primary-600);
+}
+
+.route-dot.b {
+  background: var(--cargo-color-accent-500);
+}
+
+.route-label {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: var(--cargo-color-slate);
+  margin-bottom: 1px;
+}
+
+.status-card {
+  display: grid;
+  gap: 8px;
+}
+
+.status-card h2 {
+  font-size: 20px;
+  line-height: 26px;
+  margin: 0;
+}
+
+.status-card p {
+  margin: 0;
+  color: var(--cargo-color-slate);
+  font-size: 14.5px;
+}
+
+.fare-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fare-total-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cargo-color-slate);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.fare-total {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fare-meta {
+  font-size: 13.5px;
+  color: var(--cargo-color-slate);
+  margin-top: 2px;
+}
+
+.fare-lines {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--cargo-color-line);
+}
+
+.fare-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.fare-line .label {
+  color: var(--cargo-color-slate);
+}
+
+.fare-line .amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fare-note {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+  margin: 10px 0 0;
+}
+
+.veh-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cargo-color-primary-50);
+  color: var(--cargo-color-primary-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--cargo-color-primary-100);
+}
+
+.star-row {
+  display: flex;
+  gap: 4px;
+}
+
+.star-btn {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.star-btn:hover {
+  background: #f8fafc;
+}
+
+.star-btn.on {
+  color: var(--cargo-color-accent-500);
+}
+
+.star-btn.on .icon {
+  fill: currentColor;
+}
+
+.star-btn .icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* ------------------------------------------------------------------ earnings */
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.kpi-card {
+  padding: 14px;
+}
+
+.kpi-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cargo-color-slate);
+}
+
+.kpi-value {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  margin-top: 2px;
+}
+
+.kpi-sub {
+  font-size: 12px;
+  color: var(--cargo-color-slate);
+  margin-top: 2px;
+}
+
+.earn-list {
+  display: grid;
+  gap: 10px;
+}
+
+.earn-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cargo-color-line);
+  border-radius: var(--cargo-radius-md);
+  background: var(--cargo-color-white);
+}
+
+.earn-date {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.earn-id {
+  font-size: 12px;
+  color: var(--cargo-color-slate);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.earn-fare {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ account */
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-100);
+  color: var(--cargo-color-primary-700);
+  font-weight: 800;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.profile-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.profile-phone {
+  font-size: 13.5px;
+  color: var(--cargo-color-slate);
+}
+
+.toast-region {
+  bottom: 96px;
+}
+
+/* ------------------------------------------------------------------ driver sign-up + approval */
+
+.login-card-wide {
+  max-width: 440px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--cargo-radius-md);
+  background: var(--cargo-color-canvas);
+  border: 1px solid var(--cargo-color-line);
+  margin-bottom: 6px;
+}
+
+.auth-tab {
+  min-height: 42px;
+  border: 0;
+  border-radius: var(--cargo-radius-sm);
+  background: transparent;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--cargo-color-slate);
+  cursor: pointer;
+  transition: background var(--cargo-motion-enter) ease-out, color var(--cargo-motion-enter) ease-out;
+}
+
+.auth-tab.on {
+  background: var(--cargo-color-primary-600);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+}
+
+.upper {
+  text-transform: uppercase;
+}
+
+.upper::placeholder {
+  text-transform: none;
+}
+
+.approval-card {
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  border-top: 4px solid var(--cargo-color-accent-500);
+}
+
+.approval-card.rejected {
+  border-top-color: var(--cargo-color-danger);
+}
+
+.approval-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--cargo-color-accent-100);
+  color: #92400e;
+}
+
+.approval-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.approval-card.rejected .approval-icon {
+  background: var(--cargo-color-danger-bg);
+  color: var(--cargo-color-danger);
+}
+
+.approval-card h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+
+.approval-card p {
+  margin: 0;
+  color: var(--cargo-color-slate);
+  font-size: 14px;
+}
+
+.approval-kv {
+  width: 100%;
+  text-align: left;
+  margin-top: 6px;
+}
+
+/* ------------------------------------------------------------------ driver maps */
+
+.driver-map {
+  height: 280px;
+}
+
+.map-status {
+  margin: 0;
+}
+
+.map-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.map-tools .small {
+  flex: 1 1 140px;
+}
+
+.duty-card.online {
+  border-color: #a7f3d0;
+  background: linear-gradient(180deg, #f0fdf8 0%, #ffffff 70%);
+}
+
+.active-card {
+  border-left: 4px solid var(--cargo-color-primary-600);
+}

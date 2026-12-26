@@ -1,0 +1,31 @@
+/* Cargo design tokens (TRD 13.2). Mirrors frontend/design-tokens/tokens.css. */
+:root {
+  --cargo-color-primary-700: #1E3A8A;
+  --cargo-color-primary-600: #1D4ED8;
+  --cargo-color-primary-100: #DBEAFE;
+  --cargo-color-primary-50: #EFF6FF;
+  --cargo-color-accent-500: #F59E0B;
+  --cargo-color-accent-100: #FEF3C7;
+  --cargo-color-success: #059669;
+  --cargo-color-success-bg: #ECFDF5;
+  --cargo-color-warning: #D97706;
+  --cargo-color-warning-bg: #FFFBEB;
+  --cargo-color-danger: #DC2626;
+  --cargo-color-danger-bg: #FEF2F2;
+  --cargo-color-info: #0284C7;
+  --cargo-color-info-bg: #F0F9FF;
+  --cargo-color-ink: #0F172A;
+  --cargo-color-slate: #475569;
+  --cargo-color-muted: #94A3B8;
+  --cargo-color-line: #E2E8F0;
+  --cargo-color-canvas: #F8FAFC;
+  --cargo-color-white: #FFFFFF;
+  --cargo-font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cargo-radius-sm: 8px;
+  --cargo-radius-md: 12px;
+  --cargo-radius-lg: 16px;
+  --cargo-radius-pill: 999px;
+  --cargo-touch-min-target: 48px;
+  --cargo-motion-enter: 150ms;
+  --cargo-motion-exit: 200ms;
+}

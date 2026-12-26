@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cargo — On-demand cargo transport</title>
+    <meta name="description" content="Cargo: book a tempo or pickup truck, drive trips, and manage the platform. Choose the customer app, driver app or admin console." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F59E0B'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%230F172A'%3EC%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/shared/tokens.css" />
+    <link rel="stylesheet" href="/landing.css" />
+  </head>
+  <body>
+    <main class="landing">
+      <header class="hero">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">C</div>
+          <div>
+            <div class="brand-name">Cargo</div>
+            <div class="brand-sub">On-demand cargo transport</div>
+          </div>
+        </div>
+        <h1>Book a tempo or pickup in minutes.</h1>
+        <p class="lede">Choose an app below. All three apps work together with the same live data.</p>
+      </header>
+
+      <section class="apps" aria-label="Apps">
+        <article class="app-card">
+          <div class="app-badge">Customer</div>
+          <h2>Book a vehicle</h2>
+          <p>Get a fare, book a tempo or pickup, track your driver, pay and rate the trip.</p>
+          <ul>
+            <li>Test rider: <strong>+911000000001</strong></li>
+            <li>Also: +911000000002</li>
+          </ul>
+          <a class="app-link primary" href="/customer/">Open customer app</a>
+        </article>
+
+        <article class="app-card">
+          <div class="app-badge">Driver</div>
+          <h2>Take trips and earn</h2>
+          <p>Go online, get trip offers, accept in 20 s, step through the trip and track earnings.</p>
+          <ul>
+            <li>3-wheeler: <strong>+911000000003</strong></li>
+            <li>4-wheeler: <strong>+911000000006</strong></li>
+          </ul>
+          <a class="app-link primary" href="/driver/">Open driver app</a>
+        </article>
+
+        <article class="app-card">
+          <div class="app-badge">Admin</div>
+          <h2>Run the platform</h2>
+          <p>Dashboard, driver checks, bookings, disputes, refunds, rate cards and settings.</p>
+          <ul>
+            <li>Admin: <strong>+911000000009</strong></li>
+          </ul>
+          <a class="app-link" href="/admin/">Open admin console</a>
+        </article>
+      </section>
+
+      <p class="note">Local demo. Sign in with a phone number. In local mode the code shows on the screen after you tap <em>Send code</em> — tap <em>Use code</em> to fill it.</p>
+
+      <footer class="foot">
+        <span>API health: <a href="/api/v1/health">/api/v1/health</a></span>
+        <span>Payments use a mock gateway. No real money moves.</span>
+      </footer>
+    </main>
+  </body>
+</html>

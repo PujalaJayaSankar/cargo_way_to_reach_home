@@ -1,0 +1,1117 @@
+/* Cargo customer (rider) app. Requires /shared/tokens.css and /shared/ui.css. */
+
+body {
+  background: #eef2f7;
+}
+
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--cargo-color-canvas);
+  box-shadow: 0 0 0 1px var(--cargo-color-line), 0 10px 40px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--cargo-color-white);
+  border-bottom: 1px solid var(--cargo-color-line);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-100);
+  color: var(--cargo-color-primary-700);
+  font-weight: 700;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  flex: none;
+}
+
+.app-main {
+  flex: 1;
+  padding: 16px 16px 108px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, 100%);
+  background: var(--cargo-color-white);
+  border-top: 1px solid var(--cargo-color-line);
+  display: flex;
+  z-index: 30;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+
+.tab {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  min-height: 56px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--cargo-color-slate);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tab.active {
+  color: var(--cargo-color-primary-600);
+}
+
+.tab .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* ------------------------------------------------------------------ headings */
+
+.page-title h1 {
+  font-size: 24px;
+  line-height: 30px;
+  margin: 0 0 4px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-title p {
+  margin: 0;
+  color: var(--cargo-color-slate);
+  font-size: 14.5px;
+}
+
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--cargo-color-primary-600);
+  font-weight: 600;
+  font-size: 14.5px;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.back-link .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.center {
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ route step */
+
+.loc-card {
+  display: grid;
+  gap: 14px;
+}
+
+.loc-row {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.loc-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 27px;
+  flex: none;
+}
+
+.loc-marker.a {
+  background: var(--cargo-color-primary-100);
+  color: var(--cargo-color-primary-700);
+}
+
+.loc-marker.b {
+  background: var(--cargo-color-accent-100);
+  color: #92400e;
+}
+
+.loc-fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.coord-field {
+  display: grid;
+  gap: 3px;
+}
+
+.coord-field label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cargo-color-slate);
+}
+
+.coord-field input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  min-height: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--cargo-radius-sm);
+  font-variant-numeric: tabular-nums;
+  background: var(--cargo-color-white);
+}
+
+.saved-head {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cargo-color-slate);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 8px;
+}
+
+.saved-list {
+  display: grid;
+  gap: 8px;
+}
+
+.saved-item {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--cargo-color-line);
+  border-radius: var(--cargo-radius-sm);
+  padding: 10px 12px;
+  background: var(--cargo-color-canvas);
+}
+
+.saved-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.saved-addr {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+}
+
+.saved-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ------------------------------------------------------------------ category / vehicle */
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cat-card {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--cargo-radius-md);
+  border: 1.5px solid var(--cargo-color-line);
+  background: var(--cargo-color-white);
+  cursor: pointer;
+  min-height: 116px;
+  align-content: start;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.cat-card:hover {
+  border-color: #cbd5e1;
+}
+
+.cat-card.selected {
+  border-color: var(--cargo-color-primary-600);
+  box-shadow: 0 0 0 1px var(--cargo-color-primary-600);
+  background: var(--cargo-color-primary-50);
+}
+
+.cat-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--cargo-color-primary-50);
+  color: var(--cargo-color-primary-700);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  border: 1px solid var(--cargo-color-primary-100);
+}
+
+.cat-name {
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.2;
+}
+
+.cat-desc {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+  line-height: 1.35;
+}
+
+.cat-meta {
+  font-size: 12px;
+  color: var(--cargo-color-slate);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.veh-list {
+  display: grid;
+  gap: 10px;
+}
+
+.veh-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--cargo-radius-md);
+  border: 1.5px solid var(--cargo-color-line);
+  background: var(--cargo-color-white);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.veh-card.selected {
+  border-color: var(--cargo-color-primary-600);
+  box-shadow: 0 0 0 1px var(--cargo-color-primary-600);
+  background: var(--cargo-color-primary-50);
+}
+
+.veh-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--cargo-color-primary-50);
+  color: var(--cargo-color-primary-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--cargo-color-primary-100);
+}
+
+.veh-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.veh-name {
+  font-weight: 700;
+  font-size: 15.5px;
+}
+
+.veh-meta {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+}
+
+.veh-price {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.radio-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.veh-card.selected .radio-dot {
+  border-color: var(--cargo-color-primary-600);
+}
+
+.veh-card.selected .radio-dot::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-600);
+}
+
+/* ------------------------------------------------------------------ fare */
+
+.fare-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fare-total-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cargo-color-slate);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.fare-total {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fare-meta {
+  font-size: 13.5px;
+  color: var(--cargo-color-slate);
+  margin-top: 2px;
+}
+
+.fare-lines {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--cargo-color-line);
+}
+
+.fare-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.fare-line .label {
+  color: var(--cargo-color-slate);
+}
+
+.fare-line .amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fare-note {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+  margin: 10px 0 0;
+}
+
+.hold-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--cargo-radius-pill);
+  background: var(--cargo-color-accent-100);
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: 12px;
+}
+
+.hold-pill .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hold-pill.expired {
+  background: var(--cargo-color-warning-bg);
+}
+
+.route-line {
+  display: grid;
+  gap: 10px;
+}
+
+.route-point {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 8px;
+  align-items: start;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+.route-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex: none;
+}
+
+.route-dot.a {
+  background: var(--cargo-color-primary-600);
+}
+
+.route-dot.b {
+  background: var(--cargo-color-accent-500);
+}
+
+.route-label {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: var(--cargo-color-slate);
+  margin-bottom: 1px;
+}
+
+/* ------------------------------------------------------------------ trip */
+
+.status-card {
+  display: grid;
+  gap: 8px;
+}
+
+.status-card h2 {
+  font-size: 20px;
+  line-height: 26px;
+  margin: 0;
+}
+
+.status-card p {
+  margin: 0;
+  color: var(--cargo-color-slate);
+  font-size: 14.5px;
+}
+
+.radar {
+  display: grid;
+  place-items: center;
+  padding: 12px 0 4px;
+}
+
+.radar-dot {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-50);
+  display: grid;
+  place-items: center;
+  color: var(--cargo-color-primary-600);
+  position: relative;
+}
+
+.radar-dot::before,
+.radar-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--cargo-color-primary-600);
+  opacity: 0;
+  animation: pulse 1.8s ease-out infinite;
+}
+
+.radar-dot::after {
+  animation-delay: 0.9s;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.driver-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.driver-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-700);
+  color: #ffffff;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex: none;
+}
+
+.driver-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.driver-name {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.driver-meta {
+  font-size: 13px;
+  color: var(--cargo-color-slate);
+}
+
+.plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1.5px solid var(--cargo-color-ink);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  background: var(--cargo-color-white);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline {
+  display: grid;
+  margin: 0;
+}
+
+.tl-step {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
+  position: relative;
+  padding-bottom: 14px;
+  font-size: 14px;
+  color: var(--cargo-color-muted);
+}
+
+.tl-step:last-child {
+  padding-bottom: 0;
+}
+
+.tl-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--cargo-color-line);
+  background: var(--cargo-color-white);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  z-index: 1;
+  color: transparent;
+}
+
+.tl-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--cargo-color-line);
+}
+
+.tl-step.done {
+  color: var(--cargo-color-ink);
+}
+
+.tl-step.done .tl-dot {
+  background: var(--cargo-color-success);
+  border-color: var(--cargo-color-success);
+  color: #ffffff;
+}
+
+.tl-step.done:not(:last-child)::before {
+  background: var(--cargo-color-success);
+}
+
+.tl-step.active {
+  color: var(--cargo-color-ink);
+  font-weight: 700;
+}
+
+.tl-step.active .tl-dot {
+  border-color: var(--cargo-color-primary-600);
+  box-shadow: 0 0 0 3px var(--cargo-color-primary-100);
+}
+
+.tl-dot .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+
+.form-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.pay-methods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pay-method {
+  min-height: 48px;
+  border-radius: var(--cargo-radius-md);
+  border: 1.5px solid var(--cargo-color-line);
+  background: var(--cargo-color-white);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pay-method[aria-pressed='true'] {
+  border-color: var(--cargo-color-primary-600);
+  background: var(--cargo-color-primary-50);
+  color: var(--cargo-color-primary-700);
+  box-shadow: 0 0 0 1px var(--cargo-color-primary-600);
+}
+
+.star-row {
+  display: flex;
+  gap: 4px;
+}
+
+.star-btn {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.star-btn:hover {
+  background: #f8fafc;
+}
+
+.star-btn.on {
+  color: var(--cargo-color-accent-500);
+}
+
+.star-btn.on .icon {
+  fill: currentColor;
+}
+
+.star-btn .icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* ------------------------------------------------------------------ trips list */
+
+.trip-list {
+  display: grid;
+  gap: 10px;
+}
+
+.trip-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--cargo-radius-md);
+  border: 1px solid var(--cargo-color-line);
+  background: var(--cargo-color-white);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  text-decoration: none;
+  color: inherit;
+}
+
+.trip-card:hover {
+  border-color: #cbd5e1;
+}
+
+.trip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trip-date {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+}
+
+.trip-route {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.trip-point {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.trip-point .route-dot {
+  margin-top: 6px;
+}
+
+.trip-point span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--cargo-color-slate);
+}
+
+.trip-fare {
+  font-weight: 700;
+  color: var(--cargo-color-ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ account */
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--cargo-color-primary-100);
+  color: var(--cargo-color-primary-700);
+  font-weight: 800;
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.profile-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.profile-phone {
+  font-size: 13.5px;
+  color: var(--cargo-color-slate);
+}
+
+.addr-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--cargo-color-line);
+}
+
+.addr-item:last-of-type {
+  border-bottom: none;
+}
+
+.addr-label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.addr-text {
+  font-size: 13px;
+  color: var(--cargo-color-slate);
+  overflow-wrap: anywhere;
+}
+
+.divider {
+  height: 1px;
+  background: var(--cargo-color-line);
+  margin: 10px 0;
+}
+
+.toast-region {
+  bottom: 96px;
+}
+
+/* ------------------------------------------------------------------ map picker (route + account) */
+
+.map-shell {
+  position: relative;
+}
+
+.target-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--cargo-radius-pill);
+  background: var(--cargo-color-canvas);
+  border: 1px solid var(--cargo-color-line);
+  gap: 2px;
+  flex: none;
+}
+
+.target-btn {
+  border: 0;
+  background: transparent;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--cargo-radius-pill);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cargo-color-slate);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--cargo-motion-enter) ease-out, color var(--cargo-motion-enter) ease-out;
+}
+
+.target-btn.on {
+  background: var(--cargo-color-primary-600);
+  color: #ffffff;
+}
+
+.target-btn:nth-child(2).on {
+  background: var(--cargo-color-accent-500);
+  color: #3b2300;
+}
+
+.map-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.map-tools .hint {
+  margin: 0;
+  flex: 1 1 160px;
+}
+
+.map-status {
+  margin: 0;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.addr-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--cargo-radius-sm);
+  background: var(--cargo-color-white);
+  font-size: 15px;
+}
+
+.addr-input:focus {
+  border-color: var(--cargo-color-primary-600);
+  box-shadow: 0 0 0 3px var(--cargo-color-primary-100);
+  outline: none;
+}
+
+.addr-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.addr-row .addr-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.addr-row .btn {
+  flex: none;
+}
+
+.suggest-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 600;
+  background: var(--cargo-color-white);
+  border: 1px solid var(--cargo-color-line);
+  border-radius: var(--cargo-radius-md);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+  display: grid;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.suggest-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--cargo-color-line);
+  background: var(--cargo-color-white);
+  text-align: left;
+  cursor: pointer;
+  min-height: 48px;
+}
+
+.suggest-item:last-child {
+  border-bottom: 0;
+}
+
+.suggest-item:hover,
+.suggest-item:focus-visible {
+  background: var(--cargo-color-primary-50);
+}
+
+.suggest-icon {
+  color: var(--cargo-color-primary-600);
+  flex: none;
+  margin-top: 1px;
+}
+
+.suggest-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.suggest-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.suggest-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.suggest-addr {
+  font-size: 12px;
+  color: var(--cargo-color-slate);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.field-status {
+  font-size: 12.5px;
+  color: var(--cargo-color-slate);
+}
+
+.picker-map {
+  height: 210px;
+}
+
+.map-empty {
+  cursor: default;
+}
+
+/* Driver card on trip screen: keep a soft premium look */
+.driver-card {
+  border-left: 4px solid var(--cargo-color-accent-500);
+}
+
+/* ------------------------------------------------------------------ customer sign-in + sign-up tabs */
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--cargo-radius-md);
+  background: var(--cargo-color-canvas);
+  border: 1px solid var(--cargo-color-line);
+  margin-bottom: 6px;
+}
+
+.auth-tab {
+  min-height: 42px;
+  border: 0;
+  border-radius: var(--cargo-radius-sm);
+  background: transparent;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--cargo-color-slate);
+  cursor: pointer;
+  transition: background var(--cargo-motion-enter) ease-out, color var(--cargo-motion-enter) ease-out;
+}
+
+.auth-tab.on {
+  background: var(--cargo-color-primary-600);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+}
+
+.form-error .link-btn {
+  display: block;
+  margin-top: 6px;
+  font-weight: 700;
+}
