@@ -88,7 +88,8 @@ interface RefundRow {
 }
 
 const ACTIVE_STATUSES = ['ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP', 'IN_TRANSIT'];
-const RIDER_CANCELLABLE = ['REQUESTED', 'ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP'];
+const RIDER_CANCELLABLE = ['REQUESTED', 'ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP', 'IN_TRANSIT'];
+const DRIVER_CANCELLABLE = ['ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP', 'IN_TRANSIT'];
 const NO_ID = { _id: 0 } as const;
 
 @Injectable()
@@ -326,7 +327,7 @@ export class BookingService {
     const isAssignedDriver = viewerIsDriver;
 
     const actions = {
-      can_cancel: isRider ? RIDER_CANCELLABLE.includes(row.status) : isAssignedDriver && ['ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP'].includes(row.status),
+      can_cancel: isRider ? RIDER_CANCELLABLE.includes(row.status) : isAssignedDriver && DRIVER_CANCELLABLE.includes(row.status),
       cancel_free: cancelFree,
       can_pay: isRider && row.status === 'COMPLETED' && due > 0,
       can_rate: (isRider || isAssignedDriver) && row.status === 'COMPLETED' && !rated,
@@ -385,7 +386,7 @@ export class BookingService {
     } else if (user.role === 'DRIVER') {
       const driver = await this.driverForUser(user.id);
       if (row.driver_id !== driver.id) throw forbidden('You do not have access to this booking.');
-      if (!['ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP'].includes(row.status)) {
+      if (!DRIVER_CANCELLABLE.includes(row.status)) {
         throw conflict('INVALID_STATE_TRANSITION', 'This trip can no longer be cancelled in the app.');
       }
       actor = 'DRIVER';

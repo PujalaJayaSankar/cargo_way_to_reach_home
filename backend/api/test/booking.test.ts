@@ -137,7 +137,7 @@ describe('trip flow: accepted -> en route -> arrived -> in transit -> completed'
     const started = await env.bookings.startTrip(d, booking.id);
     expect(started.status).toBe('IN_TRANSIT');
     expect(started.waiting_charge).toBe('0.00');
-    expect(started.actions.can_cancel).toBe(false);
+    expect(started.actions.can_cancel).toBe(true);
 
     const completed = await env.bookings.completeTrip(d, booking.id);
     expect(completed.status).toBe('COMPLETED');
@@ -245,16 +245,33 @@ describe('FR-04 / FR-16 cancellation and refund rules', () => {
     expect((await env.bookings.getBooking(booking.id, rider1)).status).toBe('CANCELLED');
   });
 
-  it('refuses to cancel after the trip started', async () => {
+  it('allows the rider to cancel after the trip started', async () => {
     const env = await makeEnv('booking');
     const { booking, offer, driverUser } = await createBookingFor(env, rider1, 'cat_furniture', '3w');
     const d = driverUser!;
     await env.bookings.acceptOffer(d, offer!.id);
     await env.bookings.enRoute(d, booking.id);
     await env.bookings.arrivePickup(d, booking.id);
-    await env.bookings.startTrip(d, booking.id);
-    await expectApiError(() => env.bookings.cancelBooking(rider1, booking.id, 'late'), 'INVALID_STATE_TRANSITION');
-    await expectApiError(() => env.bookings.cancelBooking({ id: d, role: 'DRIVER' }, booking.id, 'late'), 'INVALID_STATE_TRANSITION');
+    const started = await env.bookings.startTrip(d, booking.id);
+    expect(started.actions.can_cancel).toBe(true);
+    const res = await env.bookings.cancelBooking(rider1, booking.id, 'late');
+    expect(res.status).toBe('CANCELLED');
+    expect((await env.bookings.getBooking(booking.id, rider1)).status).toBe('CANCELLED');
+  });
+
+  it('allows the driver to cancel after the trip started', async () => {
+    const env = await makeEnv('booking');
+    const { booking, offer, driverUser } = await createBookingFor(env, rider1, 'cat_furniture', '3w');
+    const d = driverUser!;
+    await env.bookings.acceptOffer(d, offer!.id);
+    await env.bookings.enRoute(d, booking.id);
+    await env.bookings.arrivePickup(d, booking.id);
+    const started = await env.bookings.startTrip(d, booking.id);
+    expect(started.actions.can_cancel).toBe(true);
+    const res = await env.bookings.cancelBooking({ id: d, role: 'DRIVER' }, booking.id, 'late');
+    expect(res.status).toBe('CANCELLED');
+    expect(res.refund.mode).toBe('AUTO');
+    expect((await env.bookings.getBooking(booking.id, rider1)).status).toBe('CANCELLED');
   });
 });
 

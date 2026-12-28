@@ -321,6 +321,14 @@
     return address;
   }
 
+  // Escape leaves full-screen map mode. The map button updates its own state.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (document.querySelector('.modal')) return;
+    const button = document.querySelector('.map-card.map-fullscreen .map-fullscreen-btn');
+    if (button) button.click();
+  });
+
   window.CargoMap = {
     DELHI,
     create,

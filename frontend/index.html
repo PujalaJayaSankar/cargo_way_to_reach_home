@@ -4,64 +4,174 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cargo_Way_To_Home — On-demand cargo transport</title>
-    <meta name="description" content="Cargo_Way_To_Home: book a tempo or pickup truck, drive trips, and manage the platform. Choose the customer app, driver app or admin console." />
+    <meta name="description" content="Cargo_Way_To_Home: book a tempo or pickup truck, track your driver on a live map, drive trips and manage the platform." />
+    <meta name="theme-color" content="#1D4ED8" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23F59E0B'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%230F172A'%3EC%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/shared/tokens.css" />
     <link rel="stylesheet" href="/landing.css" />
   </head>
   <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Cargo_Way_To_Home home">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>
+          <span class="brand-name">Cargo_Way_To_Home</span>
+          <span class="brand-sub">On-demand cargo transport</span>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Apps">
+        <a href="/customer/">Customer</a>
+        <a href="/driver/">Driver</a>
+        <a href="/admin/">Admin</a>
+      </nav>
+    </header>
+
     <main class="landing">
-      <header class="hero">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">C</div>
-          <div>
-            <div class="brand-name">Cargo_Way_To_Home</div>
-            <div class="brand-sub">On-demand cargo transport</div>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Tempo and pickup booking</p>
+          <h1>Move your goods <span class="hero-accent">the easy way.</span></h1>
+          <p class="lede">Book a tempo or pickup in minutes. See a clear price before you book. Track your driver on a live map.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/customer/">
+              Book a vehicle
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <a class="button button-ghost" href="/driver/">Drive and earn</a>
+          </div>
+          <ul class="hero-points">
+            <li>Live trip map</li>
+            <li>Price held before booking</li>
+            <li>Pay after the trip</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="visual-glow"></div>
+          <div class="route-card">
+            <div class="route-card-head">
+              <span class="live-pill"><span class="live-dot"></span> Trip in progress</span>
+              <span class="route-eta">About 18 min</span>
+            </div>
+            <div class="route-map">
+              <svg class="map-lines" viewBox="0 0 360 190" preserveAspectRatio="none">
+                <path d="M0 42H360M0 96H360M0 150H360M72 0V190M160 0V190M248 0V190M320 0V190" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+                <path d="M36 142C92 142 96 74 160 74S246 118 318 44" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/>
+              </svg>
+              <span class="map-pin pin-a">A</span>
+              <span class="map-pin pin-b">B</span>
+              <span class="map-truck">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+              </span>
+            </div>
+            <div class="route-stops">
+              <div class="route-stop">
+                <span class="stop-dot a"></span>
+                <div><small>Pickup</small><strong>Connaught Place</strong></div>
+              </div>
+              <div class="route-stop">
+                <span class="stop-dot b"></span>
+                <div><small>Drop-off</small><strong>Saket District Centre</strong></div>
+              </div>
+            </div>
+            <div class="route-fare">
+              <span>Estimated fare</span>
+              <strong>$12.40</strong>
+            </div>
           </div>
         </div>
-        <h1>Book a tempo or pickup in minutes.</h1>
-        <p class="lede">Choose an app below. All three apps work together with the same live data.</p>
-      </header>
-
-      <section class="apps" aria-label="Apps">
-        <article class="app-card">
-          <div class="app-badge">Customer</div>
-          <h2>Book a vehicle</h2>
-          <p>Get a fare, book a tempo or pickup, track your driver, pay and rate the trip.</p>
-          <ul>
-            <li>Test rider: <strong>+911000000001</strong></li>
-            <li>Also: +911000000002</li>
-          </ul>
-          <a class="app-link primary" href="/customer/">Open customer app</a>
-        </article>
-
-        <article class="app-card">
-          <div class="app-badge">Driver</div>
-          <h2>Take trips and earn</h2>
-          <p>Go online, get trip offers, accept in 20 s, step through the trip and track earnings.</p>
-          <ul>
-            <li>3-wheeler: <strong>+911000000003</strong></li>
-            <li>4-wheeler: <strong>+911000000006</strong></li>
-          </ul>
-          <a class="app-link primary" href="/driver/">Open driver app</a>
-        </article>
-
-        <article class="app-card">
-          <div class="app-badge">Admin</div>
-          <h2>Run the platform</h2>
-          <p>Dashboard, driver checks, bookings, disputes, refunds, rate cards and settings.</p>
-          <ul>
-            <li>Admin: <strong>+911000000009</strong></li>
-          </ul>
-          <a class="app-link" href="/admin/">Open admin console</a>
-        </article>
       </section>
 
-      <p class="note">Local demo. Sign in with a phone number. In local mode the code shows on the screen after you tap <em>Send code</em> — tap <em>Use code</em> to fill it.</p>
+      <section class="app-section" aria-labelledby="apps-title">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">One platform, three apps</p>
+            <h2 id="apps-title">Choose your app</h2>
+          </div>
+          <p class="section-note">All apps use the same live data.</p>
+        </div>
+
+        <div class="apps">
+          <article class="app-card app-card-customer">
+            <div class="app-card-top">
+              <span class="app-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+              </span>
+              <span class="app-badge">Customer</span>
+            </div>
+            <h3>Book a vehicle</h3>
+            <p>Get a fare, book a tempo or pickup, track your driver and pay when the trip ends.</p>
+            <ul class="card-list">
+              <li>Clear price before you book</li>
+              <li>Live driver location</li>
+              <li>Cancel any active trip</li>
+            </ul>
+            <div class="test-login">
+              <span>Test rider</span>
+              <strong>+911000000001</strong>
+            </div>
+            <a class="button button-primary button-block" href="/customer/">Open customer app</a>
+          </article>
+
+          <article class="app-card app-card-driver">
+            <div class="app-card-top">
+              <span class="app-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+              <span class="app-badge">Driver</span>
+            </div>
+            <h3>Take trips and earn</h3>
+            <p>Go online, accept trip offers and follow the route with a full-screen map.</p>
+            <ul class="card-list">
+              <li>Nearby pickup requests</li>
+              <li>Automatic trip updates</li>
+              <li>Earnings by day and week</li>
+            </ul>
+            <div class="test-login">
+              <span>Test drivers</span>
+              <strong>+911000000003</strong>
+            </div>
+            <a class="button button-primary button-block" href="/driver/">Open driver app</a>
+          </article>
+
+          <article class="app-card app-card-admin">
+            <div class="app-card-top">
+              <span class="app-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </span>
+              <span class="app-badge">Admin</span>
+            </div>
+            <h3>Run the platform</h3>
+            <p>See the dashboard, approve drivers, check bookings, refunds and rate cards.</p>
+            <ul class="card-list">
+              <li>Live booking and driver checks</li>
+              <li>Disputes and refund review</li>
+              <li>Fare and app settings</li>
+            </ul>
+            <div class="test-login">
+              <span>Test admin</span>
+              <strong>+911000000009</strong>
+            </div>
+            <a class="button button-ghost button-block" href="/admin/">Open admin console</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="steps" aria-labelledby="steps-title">
+        <h2 id="steps-title">How it works</h2>
+        <ol class="step-list">
+          <li><span class="step-num">1</span><div><strong>Set pickup and drop-off</strong><p>Type the address or tap the map.</p></div></li>
+          <li><span class="step-num">2</span><div><strong>Choose a vehicle</strong><p>See the fare and confirm.</p></div></li>
+          <li><span class="step-num">3</span><div><strong>Track your ride</strong><p>Follow the live map until drop-off.</p></div></li>
+        </ol>
+      </section>
+
+      <p class="note"><strong>Demo mode:</strong> sign in with a phone number. The login code shows on the screen after you tap <em>Send code</em>. No real money moves.</p>
 
       <footer class="foot">
+        <span>Cargo_Way_To_Home · Local demo</span>
         <span>API health: <a href="/api/v1/health">/api/v1/health</a></span>
-        <span>Payments use a mock gateway. No real money moves.</span>
+        <span>Payments use a mock gateway.</span>
       </footer>
     </main>
   </body>

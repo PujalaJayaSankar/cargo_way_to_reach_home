@@ -109,6 +109,7 @@
       }
     }
     state.map = null;
+    document.body.classList.remove('map-fullscreen-open');
   }
 
   function navigate(hash) {
@@ -147,16 +148,26 @@
     ];
     return h('nav', { class: 'bottom-nav', 'aria-label': 'Main navigation' },
       items.map(([path, label, ic]) =>
-        h('a', { class: 'tab' + (active === path ? ' active' : ''), href: '#' + path, 'aria-current': active === path ? 'page' : null },
-          icon(ic), h('span', {}, label))));
+        h('a', {
+          class: 'tab' + (active === path ? ' active' : ''),
+          href: '#' + path,
+          'aria-current': active === path ? 'page' : null,
+          onclick: (ev) => {
+            if (location.hash === '#' + path) {
+              ev.preventDefault();
+              navigate('#' + path);
+            }
+          },
+        }, icon(ic), h('span', {}, label))));
   }
 
   function shell(active, inner) {
+    window.scrollTo(0, 0);
     const user = auth.user();
     const initial = ((user && (user.full_name || user.phone || 'R')) || 'R').trim().charAt(0).toUpperCase();
     return h('div', { class: 'app-shell' },
       h('header', { class: 'app-header' },
-        h('div', { class: 'app-brand' },
+        h('a', { class: 'app-brand', href: '#/book', 'aria-label': 'Cargo_Way_To_Home book page' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
           h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Book a tempo or pickup'))),
         h('a', { class: 'avatar', href: '#/account', 'aria-label': 'Your account' }, initial)),
@@ -412,7 +423,7 @@
           ? 'Enter the phone number of your account. We send you a 6-digit code.'
           : 'Enter your name and phone number. We send you a 6-digit code, then we save your account.'),
         step === 'form' ? (mode === 'signin' ? signinForm() : signupForm()) : codeStep(),
-        h('p', { class: 'login-foot' }, 'Customer app. Sessions end after 30 minutes with no activity.'));
+        h('p', { class: 'login-foot' }, 'Customer app. Sessions end after 30 minutes with no activity. ', h('a', { href: '/' }, 'All apps')));
       root.replaceChildren(card);
       if (step === 'code' && otpInput) {
         setTimeout(() => otpInput.focus(), 0);
@@ -509,6 +520,7 @@
   function renderBookStep(content) {
     stopPoll();
     destroyMap();
+    window.scrollTo(0, 0);
     if (book.step === 'route') buildRouteStep(content);
     else if (book.step === 'items') buildItemsStep(content);
     else if (book.step === 'vehicle') buildVehicleStep(content);
@@ -1099,17 +1111,39 @@
 
     let latest = null;
     let lastJson = '';
-    const liveMap = { wrap: null, host: null, map: null, fitted: false, status: null };
+    const liveMap = { wrap: null, host: null, map: null, fitted: false, status: null, fullscreen: false, fullscreenBtn: null };
+
+    function setLiveFullscreen(on) {
+      if (!liveMap.wrap) return;
+      liveMap.fullscreen = Boolean(on);
+      liveMap.wrap.classList.toggle('map-fullscreen', liveMap.fullscreen);
+      document.body.classList.toggle('map-fullscreen-open', liveMap.fullscreen);
+      if (liveMap.fullscreenBtn) {
+        liveMap.fullscreenBtn.setAttribute('aria-pressed', liveMap.fullscreen ? 'true' : 'false');
+        liveMap.fullscreenBtn.replaceChildren(
+          icon(liveMap.fullscreen ? 'collapse' : 'expand'),
+          h('span', {}, liveMap.fullscreen ? 'Exit full screen' : 'Full screen'));
+      }
+      if (liveMap.map) liveMap.map.invalidate();
+    }
 
     function liveMapCard(b) {
       const loc = b.driver && b.driver.location ? b.driver.location : null;
       if (!liveMap.wrap) {
         liveMap.host = h('div', { class: 'cargo-map' });
         liveMap.status = h('p', { class: 'hint map-status' }, '');
+        liveMap.fullscreenBtn = h('button', {
+          class: 'btn btn-outline btn-sm map-fullscreen-btn',
+          type: 'button',
+          'aria-pressed': 'false',
+          onclick: () => setLiveFullscreen(!liveMap.fullscreen),
+        }, icon('expand'), h('span', {}, 'Full screen'));
         liveMap.wrap = h('div', { class: 'card map-card' },
           h('div', { class: 'map-card-head' },
             h('h2', {}, 'Live trip map'),
-            h('span', { class: 'chip chip-info' }, 'Live')),
+            h('div', { class: 'map-card-actions' },
+              h('span', { class: 'chip chip-info' }, 'Live'),
+              liveMap.fullscreenBtn)),
           h('div', { class: 'map-shell' }, liveMap.host),
           h('div', { class: 'map-legend' },
             h('span', {}, h('span', { class: 'legend-dot a', 'aria-hidden': 'true' }), 'Pickup'),
@@ -1293,6 +1327,8 @@
         liveMap.wrap = null;
         liveMap.host = null;
         liveMap.status = null;
+        liveMap.fullscreen = false;
+        liveMap.fullscreenBtn = null;
         liveMap.fitted = false;
       }
     }
@@ -1329,11 +1365,14 @@
     function openCancelDialog(b) {
       const free = Boolean(b.actions && b.actions.cancel_free);
       const amount = b.estimate.amount;
+      const inTransit = b.status === 'IN_TRANSIT';
       confirmDialog({
         title: 'Cancel this trip?',
         description: free
           ? `Cancel now and get a full refund of ${fmtMoney(amount)}.`
-          : 'A driver is already on the way to your pickup point. If you cancel now, our team reviews the refund and replies within about 48 hours. If the review takes longer, half of the base fare is refunded automatically.',
+          : (inTransit
+            ? 'Your items are already on the way. If you cancel now, our team reviews the refund and replies within about 48 hours. If the review takes longer, half of the base fare is refunded automatically.'
+            : 'A driver is already on the way to your pickup point. If you cancel now, our team reviews the refund and replies within about 48 hours. If the review takes longer, half of the base fare is refunded automatically.'),
         submitLabel: free ? 'Cancel and refund' : 'Cancel trip',
         cancelLabel: 'Keep trip',
         tone: 'danger',

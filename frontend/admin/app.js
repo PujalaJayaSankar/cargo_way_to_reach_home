@@ -451,7 +451,7 @@
       { class: 'layout' },
       h('div', { class: 'scrim', id: 'scrim', onclick: closeSidebar }),
       h('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': 'Main navigation' },
-        h('div', { class: 'brand' },
+        h('a', { class: 'brand', href: '#/dashboard', 'aria-label': 'Cargo_Way_To_Home dashboard' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
           h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Admin Console'))),
         h('nav', { class: 'nav' }, navItems),
@@ -473,6 +473,7 @@
 
   function render() {
     stopAutoRefresh();
+    window.scrollTo(0, 0);
     const app = document.getElementById('app');
     if (!app) return;
     state.renderToken += 1;
@@ -859,7 +860,7 @@
       h('p', { class: 'page-sub' }, 'Sign in with your staff phone number. We send a 6-digit code.'),
       phoneStep,
       otpStep,
-      h('p', { class: 'login-foot' }, 'Admin, support and ops staff only. Sessions end after 30 minutes with no activity.'));
+      h('p', { class: 'login-foot' }, 'Admin, support and ops staff only. Sessions end after 30 minutes with no activity. ', h('a', { href: '/' }, 'All apps')));
 
     const app = document.getElementById('app');
     app.replaceChildren(h('div', { class: 'login-screen' }, card));

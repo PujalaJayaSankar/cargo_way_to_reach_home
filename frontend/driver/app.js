@@ -118,6 +118,7 @@
       }
     }
     state.map = null;
+    document.body.classList.remove('map-fullscreen-open');
   }
 
   function vehicleTypeSelect(value) {
@@ -179,16 +180,26 @@
     ];
     return h('nav', { class: 'bottom-nav', 'aria-label': 'Main navigation' },
       items.map(([path, label, ic]) =>
-        h('a', { class: 'tab' + (active === path ? ' active' : ''), href: '#' + path, 'aria-current': active === path ? 'page' : null },
-          icon(ic), h('span', {}, label))));
+        h('a', {
+          class: 'tab' + (active === path ? ' active' : ''),
+          href: '#' + path,
+          'aria-current': active === path ? 'page' : null,
+          onclick: (ev) => {
+            if (location.hash === '#' + path) {
+              ev.preventDefault();
+              navigate('#' + path);
+            }
+          },
+        }, icon(ic), h('span', {}, label))));
   }
 
   function shell(active, inner) {
+    window.scrollTo(0, 0);
     const user = auth.user();
     const initial = ((user && (user.full_name || user.phone || 'D')) || 'D').trim().charAt(0).toUpperCase();
     return h('div', { class: 'app-shell' },
       h('header', { class: 'app-header' },
-        h('div', { class: 'app-brand' },
+        h('a', { class: 'app-brand', href: '#/home', 'aria-label': 'Cargo_Way_To_Home driver home' },
           h('div', { class: 'brand-mark', 'aria-hidden': 'true' }, 'C'),
           h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Driver'))),
         h('a', { class: 'avatar', href: '#/account', 'aria-label': 'Your account' }, initial)),
@@ -482,7 +493,7 @@
           ? 'Enter your driver phone number. We send you a 6-digit code.'
           : 'Send your details to the admin. You can go online after the admin approves your account.'),
         step === 'form' ? (mode === 'signin' ? signinForm() : signupForm()) : codeStep(),
-        h('p', { class: 'login-foot' }, 'Driver app. Sessions end after 30 minutes with no activity.'));
+        h('p', { class: 'login-foot' }, 'Driver app. Sessions end after 30 minutes with no activity. ', h('a', { href: '/' }, 'All apps')));
       root.replaceChildren(card);
       if (step === 'code' && otpInput) {
         setTimeout(() => otpInput.focus(), 0);
@@ -1107,13 +1118,37 @@
     let lastJson = '';
     let coords = loadCoords();
     let sending = false;
-    const tripMap = { wrap: null, host: null, map: null, fitted: false };
+    const tripMap = { wrap: null, host: null, map: null, fitted: false, fullscreen: false, fullscreenBtn: null };
+
+    function setTripFullscreen(on) {
+      if (!tripMap.wrap) return;
+      tripMap.fullscreen = Boolean(on);
+      tripMap.wrap.classList.toggle('map-fullscreen', tripMap.fullscreen);
+      document.body.classList.toggle('map-fullscreen-open', tripMap.fullscreen);
+      if (tripMap.fullscreenBtn) {
+        tripMap.fullscreenBtn.setAttribute('aria-pressed', tripMap.fullscreen ? 'true' : 'false');
+        tripMap.fullscreenBtn.replaceChildren(
+          icon(tripMap.fullscreen ? 'collapse' : 'expand'),
+          h('span', {}, tripMap.fullscreen ? 'Exit full screen' : 'Full screen'));
+      }
+      if (tripMap.map) tripMap.map.invalidate();
+    }
 
     function tripMapCard(b) {
       if (!tripMap.wrap) {
         tripMap.host = h('div', { class: 'cargo-map driver-map' });
+        tripMap.fullscreenBtn = h('button', {
+          class: 'btn btn-outline btn-sm map-fullscreen-btn',
+          type: 'button',
+          'aria-pressed': 'false',
+          onclick: () => setTripFullscreen(!tripMap.fullscreen),
+        }, icon('expand'), h('span', {}, 'Full screen'));
         tripMap.wrap = h('div', { class: 'card map-card' },
-          h('div', { class: 'map-card-head' }, h('h2', {}, 'Trip map'), h('span', { class: 'chip chip-info' }, 'Live')),
+          h('div', { class: 'map-card-head' },
+            h('h2', {}, 'Trip map'),
+            h('div', { class: 'map-card-actions' },
+              h('span', { class: 'chip chip-info' }, 'Live'),
+              tripMap.fullscreenBtn)),
           h('div', { class: 'map-shell' }, tripMap.host),
           h('div', { class: 'map-tools' },
             h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => usePhoneLocation() }, icon('navigation'), 'Use my phone location'),
@@ -1248,6 +1283,8 @@
         tripMap.map = null;
         tripMap.wrap = null;
         tripMap.host = null;
+        tripMap.fullscreen = false;
+        tripMap.fullscreenBtn = null;
         tripMap.fitted = false;
       }
     }

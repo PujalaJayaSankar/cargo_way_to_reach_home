@@ -798,6 +798,11 @@ textarea:focus {
   text-align: center;
 }
 
+.login-foot a {
+  color: var(--cargo-color-primary-600);
+  font-weight: 600;
+}
+
 /* ------------------------------------------------------------------ maps (Leaflet + fallback) */
 
 .cargo-map {
@@ -1031,11 +1036,68 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .map-card-head h2 {
   margin: 0;
   font-size: 16px;
+}
+
+.map-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.map-fullscreen-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+body.map-fullscreen-open {
+  overflow: hidden;
+}
+
+.map-card.map-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  margin: 0;
+  width: auto;
+  max-height: none;
+  height: 100vh;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: var(--cargo-color-canvas);
+}
+
+.map-card.map-fullscreen .map-card-head,
+.map-card.map-fullscreen .map-legend,
+.map-card.map-fullscreen .map-status {
+  flex: none;
+}
+
+.map-card.map-fullscreen .map-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.map-card.map-fullscreen .cargo-map {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  border-radius: var(--cargo-radius-md);
 }
 
 .map-hint {
