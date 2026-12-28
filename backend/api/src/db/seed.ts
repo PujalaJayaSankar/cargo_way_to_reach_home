@@ -1,5 +1,6 @@
 import type { AnyBulkWriteOperation, Document } from 'mongodb';
 import type { DatabaseService } from './database.service';
+import { cleanPhone } from '../common/admin';
 
 interface SeedCategory {
   id: string;
@@ -95,14 +96,6 @@ export async function seedConfig(db: DatabaseService): Promise<void> {
   ]);
 }
 
-/** Clean a phone number for the admin bootstrap account. */
-function cleanPhone(value: string): string {
-  let v = value.trim().replace(/[\s\-().]/g, '');
-  if (/^\d{10}$/.test(v)) v = '+91' + v;
-  else if (/^91\d{10}$/.test(v)) v = '+' + v;
-  else if (/^0\d{10}$/.test(v)) v = '+91' + v.slice(1);
-  return v;
-}
 
 /**
  * Create or promote the first admin account from ADMIN_PHONE.

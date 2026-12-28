@@ -3,6 +3,7 @@ import { DatabaseService, isDuplicateKeyError } from '../db/database.service';
 import { JwtService } from './jwt.service';
 import { ConfigService } from '../config/config.service';
 import { ApiError, badRequest, conflict, forbidden, notFound, unauthorized } from '../common/errors';
+import { adminName, adminPhone } from '../common/admin';
 import {
   addSeconds, newId, nowIso, randomToken, secondsBetween, sha256Hex, sixDigitCode,
 } from '../common/util';
@@ -101,6 +102,7 @@ export class AuthService {
   }
 
   async requestOtp(phone: string, purpose?: string): Promise<{ message: string; expires_in_seconds: number; dev_code?: string }> {
+    await this.ensureAdminAccount(phone);
     await this.assertPurpose(phone, purpose);
     const now = nowIso();
     const existing = await this.db.collection('otps').findOne<OtpRow>({ _id: phone as never }, { projection: { last_sent_at: 1 } });
@@ -133,6 +135,34 @@ export class AuthService {
       return { message: 'Use the 6-digit code shown on screen.', expires_in_seconds: 300, dev_code: code };
     }
     return { message: 'We sent a 6-digit code to your phone.', expires_in_seconds: 300 };
+  }
+
+  /**
+   * Keep the configured admin phone as the single ADMIN account.
+   * If a rider or driver account already uses this number, promote it.
+   */
+  private async ensureAdminAccount(phone: string): Promise<void> {
+    if (phone !== adminPhone()) return;
+    const now = nowIso();
+    const name = adminName();
+    const existing = await this.findUserByPhone(phone);
+    if (existing) {
+      if (existing.role !== 'ADMIN' || existing.full_name !== name || !existing.is_active || !existing.phone_verified_at) {
+        await this.users().updateOne(
+          { _id: existing.id as never },
+          { $set: { role: 'ADMIN', full_name: name, is_active: 1, phone_verified_at: existing.phone_verified_at || now } },
+        );
+      }
+      return;
+    }
+    const id = newId('usr');
+    try {
+      await this.users().insertOne({
+        _id: id as never, id, phone, email: null, full_name: name, role: 'ADMIN', is_active: 1, phone_verified_at: now, created_at: now,
+      });
+    } catch (err) {
+      if (!isDuplicateKeyError(err)) throw err;
+    }
   }
 
   /** True when all Twilio SMS settings are present. */
@@ -173,6 +203,7 @@ export class AuthService {
 
   async verifyOtp(phone: string, code: string, purpose?: string): Promise<TokenResponse> {
     const now = nowIso();
+    await this.ensureAdminAccount(phone);
     await this.consumeOtp(phone, code, now);
 
     let user = await this.findUserByPhone(phone);

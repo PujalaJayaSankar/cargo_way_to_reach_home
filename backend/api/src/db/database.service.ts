@@ -4,6 +4,7 @@ import { getServers, setServers } from 'node:dns';
 import { resolve } from 'node:path';
 import { ensureIndexes } from './schema';
 import { ensureAdminUser, seedConfig } from './seed';
+import { adminName, adminPhone } from '../common/admin';
 
 /** Load backend/api/.env so the MongoDB URL is available when the shell does not set it. */
 function loadEnv(): void {
@@ -81,9 +82,8 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       // Demo users and bookings are never added to a live database.
       await seedConfig(this);
     }
-    if (process.env.ADMIN_PHONE) {
-      await ensureAdminUser(this, process.env.ADMIN_PHONE, process.env.ADMIN_NAME || 'Admin');
-    }
+    // Always keep the single admin account (default: +917995807245, Rafi).
+    await ensureAdminUser(this, adminPhone(), adminName());
   }
 
   async onModuleDestroy(): Promise<void> {
