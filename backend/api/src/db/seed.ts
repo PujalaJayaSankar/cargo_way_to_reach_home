@@ -115,7 +115,7 @@ export async function ensureAdminUser(db: DatabaseService, rawPhone: string, nam
   if (existing) {
     await db.collection('users').updateOne(
       { _id: existing.id as never },
-      { $set: { role: 'ADMIN', is_active: 1, phone_verified_at: now } },
+      { $set: { role: 'ADMIN', is_active: 1, phone_verified_at: now, full_name: name || 'Admin' } },
     );
     return existing.id;
   }

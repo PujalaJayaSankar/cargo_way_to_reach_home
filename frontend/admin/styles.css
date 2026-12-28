@@ -1180,6 +1180,30 @@ textarea:focus {
   flex-wrap: wrap;
 }
 
+.dev-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px dashed #60a5fa;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 14px;
+}
+
+.dev-code strong {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: #1d4ed8;
+}
+
+.dev-code[hidden] {
+  display: none;
+}
+
 .login-foot {
   margin: 18px 0 0;
   font-size: 12.5px;

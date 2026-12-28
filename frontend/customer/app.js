@@ -197,6 +197,7 @@
     let resendSeconds = 0;
     let resendBtnRef = null;
     let otpInput = null;
+    let devCode = null;
 
     const root = h('div', { class: 'login-screen' });
 
@@ -261,6 +262,7 @@
           phone: pending.phone,
           purpose: kind === 'signup' ? 'customer_signup' : 'customer_signin',
         });
+        devCode = data && data.dev_code ? data.dev_code : null;
         step = 'code';
         startResendCountdown();
         render();
@@ -344,21 +346,26 @@
         resendBtn.disabled = true;
         hideErr(errBox);
         try {
-          await publicPost('/auth/otp/request', {
+          const data = await publicPost('/auth/otp/request', {
             phone: pending.phone,
             purpose: isSignup ? 'customer_signup' : 'customer_signin',
           });
+          devCode = data && data.dev_code ? data.dev_code : null;
           startResendCountdown();
           render();
-          toast('We sent a new code.');
+          toast(devCode ? 'A new code is on the screen.' : 'We sent a new code.');
         } catch (err) {
           showErr(errBox, err && err.message ? err.message : 'Could not send a new code.');
           updateResendBtn();
         }
       });
-      const changeBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); step = 'form'; render(); } }, isSignup ? 'Change details' : 'Change number');
+      const changeBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); devCode = null; step = 'form'; render(); } }, isSignup ? 'Change details' : 'Change number');
+      const codeLine = devCode
+        ? h('div', { class: 'dev-code', role: 'status' }, h('span', {}, 'Your code'), h('strong', {}, devCode))
+        : null;
       const form = h('form', { class: 'login-form', novalidate: '' },
-        h('p', { class: 'login-sent' }, `We sent a 6-digit code to ${phone}.`),
+        h('p', { class: 'login-sent' }, devCode ? 'Use the code shown below to continue.' : `We sent a 6-digit code to ${phone}.`),
+        codeLine,
         field('6-digit code', otpInput),
         errBox,
         submit,

@@ -484,10 +484,12 @@
     const otpError = h('div', { class: 'form-error', role: 'alert', hidden: 'true' });
     const otpSubmit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Verify and sign in');
     const otpSentTo = h('p', { class: 'login-sent' }, '');
+    const devCodeBox = h('div', { class: 'dev-code', role: 'status', hidden: 'true' });
     const resendBtn = h('button', { class: 'link-btn', type: 'button' }, 'Resend code');
     const changeBtn = h('button', { class: 'link-btn', type: 'button' }, 'Change number');
     const otpStep = h('form', { class: 'login-form', hidden: 'true', novalidate: '' },
       otpSentTo,
+      devCodeBox,
       field('6-digit code', otpInput),
       otpError,
       otpSubmit,
@@ -520,6 +522,8 @@
     function showPhoneStep() {
       phoneStep.hidden = false;
       otpStep.hidden = true;
+      devCodeBox.hidden = true;
+      devCodeBox.replaceChildren();
       hideErr(phoneError);
       hideErr(otpError);
       phoneInput.focus();
@@ -534,11 +538,20 @@
       btn.disabled = true;
       if (isPhoneStep) phoneSubmit.textContent = 'Sending…';
       try {
-        await publicPost('/auth/otp/request', { phone });
+        const data = await publicPost('/auth/otp/request', { phone });
         phoneStep.hidden = true;
         otpStep.hidden = false;
         otpInput.value = '';
-        otpSentTo.textContent = `We sent a 6-digit code to ${phone}.`;
+        const devCode = data && data.dev_code ? data.dev_code : null;
+        if (devCode) {
+          otpSentTo.textContent = 'Use the code shown below to sign in.';
+          devCodeBox.replaceChildren(h('span', {}, 'Your code'), h('strong', {}, devCode));
+          devCodeBox.hidden = false;
+        } else {
+          otpSentTo.textContent = `We sent a 6-digit code to ${phone}.`;
+          devCodeBox.hidden = true;
+          devCodeBox.replaceChildren();
+        }
         startResendCountdown();
         otpInput.focus();
       } catch (err) {

@@ -116,7 +116,8 @@ export class AuthService {
     const code = sixDigitCode();
     const expiresAt = addSeconds(now, 300);
     const isProduction = process.env.NODE_ENV === 'production';
-    if (isProduction) {
+    const useSms = isProduction && this.twilioConfigured();
+    if (useSms) {
       await this.sendSms(phone, `Your Cargo_Way_To_Home code is ${code}. It is valid for 5 minutes. Do not share it with anyone.`);
     }
     await this.db.collection('otps').updateOne(
@@ -124,14 +125,19 @@ export class AuthService {
       { $set: { phone, code, attempts: 0, expires_at: expiresAt, last_sent_at: now } },
       { upsert: true },
     );
-    if (!isProduction) {
-      // Local development only: show the code in the server log and API response.
-      // Production never returns the code; it is sent by SMS instead.
+    if (!useSms) {
+      // Twilio is not set or this is local dev: show the code in the server log and API response.
+      // The login screens show the code on screen so users can sign in without SMS.
       // eslint-disable-next-line no-console
-      console.log(`[otp] ${phone} -> ${code} (local dev only)`);
-      return { message: 'We sent a 6-digit code to your phone.', expires_in_seconds: 300, dev_code: code };
+      console.log(`[otp] ${phone} -> ${code} (on-screen code)`);
+      return { message: 'Use the 6-digit code shown on screen.', expires_in_seconds: 300, dev_code: code };
     }
     return { message: 'We sent a 6-digit code to your phone.', expires_in_seconds: 300 };
+  }
+
+  /** True when all Twilio SMS settings are present. */
+  private twilioConfigured(): boolean {
+    return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM_NUMBER);
   }
 
   /** Send a real SMS with Twilio. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER. */

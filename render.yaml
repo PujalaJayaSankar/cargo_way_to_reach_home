@@ -26,7 +26,7 @@ services:
       - key: ADMIN_PHONE
         value: "+917995807245"
       - key: ADMIN_NAME
-        value: "Admin"
+        value: "Rafi"
       # Twilio SMS for real OTP login codes.
       - key: TWILIO_ACCOUNT_SID
         sync: false
