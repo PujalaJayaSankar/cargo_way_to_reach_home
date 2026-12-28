@@ -215,7 +215,6 @@
     let signinPhone = '';
     const signup = { full_name: '', phone: '', license_number: '', vehicle_type: '3w', vehicle_number: '', capacity_kg: '' };
     let pending = null;
-    let devCode = null;
     let timer = null;
     let resendSeconds = 0;
     let resendBtnRef = null;
@@ -287,7 +286,6 @@
         });
         if (kind === 'signup') pending.phone = phone;
         else pending = { phone, mode: 'signin' };
-        devCode = data && data.dev_code ? data.dev_code : null;
         step = 'code';
         startResendCountdown();
         render();
@@ -305,14 +303,14 @@
       const submit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Send code');
       const form = h('form', { class: 'login-form', novalidate: '' },
         tabs(),
-        field('Phone number', phoneInput, 'Test drivers: +911000000003 (3-wheeler) or +911000000006 (4-wheeler).'),
+        field('Phone number', phoneInput, 'Use the phone number of your driver account.'),
         err, submit);
       form.addEventListener('submit', (ev) => {
         ev.preventDefault();
         hideErr(err);
         const phone = phoneInput.value.trim();
         if (!/^\+?[1-9]\d{7,14}$/.test(phone)) {
-          showErr(err, 'Enter a phone number with country code. Example: +911000000003.');
+          showErr(err, 'Enter a phone number with country code. Example: +919876543210.');
           phoneInput.focus();
           return;
         }
@@ -410,12 +408,6 @@
       otpInput = h('input', { id: 'login-otp', name: 'code', class: 'otp-input', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '000000', required: true });
       const errBox = h('div', { class: 'form-error', role: 'alert', hidden: 'true' });
       const submit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, isSignup ? 'Verify and send request' : 'Verify and sign in');
-      const devBox = h('div', { class: 'dev-code', hidden: 'true' });
-      if (devCode) {
-        const useBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { otpInput.value = devCode; hideErr(errBox); otpInput.focus(); } }, 'Use code');
-        devBox.replaceChildren(h('span', {}, 'Local test code: ', h('strong', {}, devCode)), useBtn);
-        devBox.hidden = false;
-      }
       const resendBtn = h('button', { class: 'link-btn', type: 'button' }, 'Resend code');
       resendBtnRef = resendBtn;
       updateResendBtn();
@@ -423,11 +415,10 @@
         resendBtn.disabled = true;
         hideErr(errBox);
         try {
-          const data = await publicPost('/auth/otp/request', {
+          await publicPost('/auth/otp/request', {
             phone: pending.phone,
             purpose: pending.mode === 'signup' ? 'driver_signup' : 'driver_signin',
           });
-          devCode = data && data.dev_code ? data.dev_code : null;
           startResendCountdown();
           render();
           toast('We sent a new code.');
@@ -436,11 +427,10 @@
           updateResendBtn();
         }
       });
-      const changeBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); step = 'form'; devCode = null; render(); } }, isSignup ? 'Change details' : 'Change number');
+      const changeBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); step = 'form'; render(); } }, isSignup ? 'Change details' : 'Change number');
       const form = h('form', { class: 'login-form', novalidate: '' },
         h('p', { class: 'login-sent' }, `We sent a 6-digit code to ${phone}.`),
         field('6-digit code', otpInput),
-        devBox,
         errBox,
         submit,
         h('div', { class: 'login-row' }, changeBtn, resendBtn));
@@ -493,7 +483,7 @@
           ? 'Enter your driver phone number. We send you a 6-digit code.'
           : 'Send your details to the admin. You can go online after the admin approves your account.'),
         step === 'form' ? (mode === 'signin' ? signinForm() : signupForm()) : codeStep(),
-        h('p', { class: 'login-foot' }, 'Driver app. Sessions end after 30 minutes with no activity. ', h('a', { href: '/' }, 'All apps')));
+        h('p', { class: 'login-foot' }, 'Driver app. ', h('a', { href: '/' }, 'All apps')));
       root.replaceChildren(card);
       if (step === 'code' && otpInput) {
         setTimeout(() => otpInput.focus(), 0);
@@ -521,11 +511,6 @@
     if (state.loginCleanup) {
       state.loginCleanup();
       state.loginCleanup = null;
-    }
-
-    if (auth.isIdle()) {
-      auth.endSession('You were signed out after 30 minutes with no activity.');
-      return;
     }
 
     const user = auth.user();
@@ -1446,13 +1431,12 @@
         profileCard,
         h('div', { class: 'callout' }, icon('info'), h('p', {}, 'Your account must be approved by the ops team before you can go online. If going online fails, ask the admin to check your documents.')),
         signOut,
-        h('p', { class: 'small muted center' }, 'Local demo. Earnings and payments use a mock gateway.'));
+        h('p', { class: 'small muted center' }, 'Trip records and earnings update live.'));
     })();
   }
 
   // ------------------------------------------------------------------ boot
 
   window.addEventListener('hashchange', router);
-  auth.startIdleWatch();
   router();
 })();

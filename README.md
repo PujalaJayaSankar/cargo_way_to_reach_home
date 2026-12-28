@@ -48,25 +48,19 @@ Open **http://localhost:3000/** in your browser and pick an app. Use two browser
 
 The API stores its data in MongoDB Atlas. The connection URL is in `backend/api/.env` (key `MONGODB_URL`, database `cargo`). The API loads that file itself, so `npm start` works without extra setup. The database name is taken from the URL path; if the URL has no name, `MONGODB_DB` or `cargo` is used.
 
-Optional: `npm run seed` adds the seed data without starting the server. `npm run smoke` runs the API smoke test; it needs a fresh database (it fails on a database that already has data). Before `npm run smoke`, run `npm run reset -w @cargo/api` to clear the `cargo` database and load the seed data again.
+Optional: `npm run seed` adds only the catalogue data (categories and rate cards) without starting the server. On a live server, set `ADMIN_PHONE` before the first start to create the admin account for that phone. `npm run smoke` runs the API smoke test; it needs a fresh database (it fails on a database that already has data). Before `npm run smoke`, run `npm run reset -w @cargo/api` to clear the `cargo` database and load the test data again. `npm run purge-demo -w @cargo/api` removes the old demo users, drivers, vehicles, bookings and related rows from the live database.
 
 Tests and the smoke test use the same cluster. `npm test` uses own databases named `cargo_test_*` and clears them at the start of every test; it does not touch `cargo`.
 
 ### Sign in
 
-All apps use phone number + 6-digit code. In local mode the API returns the code, so the login screen shows a **Local test code** box — tap **Use code**, then **Verify and sign in**. Codes expire after 5 minutes; a resend is allowed after 30 seconds.
+All apps use phone number + 6-digit code. Codes expire after 5 minutes; a resend is allowed after 30 seconds.
 
-| Role | Phone | Notes |
-|------|-------|-------|
-| Rider 1 | +911000000001 | Home address saved |
-| Rider 2 | +911000000002 | Store address saved |
-| Driver 1 | +911000000003 | DL-01, 3-wheeler, starts online in the seed data |
-| Driver 2 | +911000000004 | DL-02, 3-wheeler |
-| Driver 3 | +911000000005 | DL-03, 3-wheeler |
-| Driver 4 | +911000000006 | TR-01, 4-wheeler, starts online in the seed data |
-| Driver 5 | +911000000007 | TR-02, 4-wheeler |
-| Driver 6 | +911000000008 | TR-03, 4-wheeler |
-| Admin | +911000000009 | ADMIN role |
+- **Live server (`NODE_ENV=production`):** the code is sent by SMS through Twilio. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER`. The API never returns the code.
+- **Local development:** the code is printed in the server log as `[otp] <phone> -> <code>`. The API also returns `dev_code`, but the login screens do not show it.
+- **Admin account:** set `ADMIN_PHONE` (and optionally `ADMIN_NAME`). The server creates or promotes that phone as an ADMIN on start.
+
+The old demo accounts (`+911000000001` to `+911000000009`) are removed from the live database. They are only used by `npm test` and `npm run reset -w @cargo/api` on a local database.
 
 Each app only accepts its own role. A rider cannot sign in to the driver app or admin console, and a driver cannot sign in to the customer app.
 
@@ -77,6 +71,8 @@ Each app only accepts its own role. A rider cannot sign in to the driver app or 
 Seeded categories and rates: Furniture 3w/4w $3.00 + $1.50/km, Appliance 4w $5.00 + $2.00/km, Bulk 4w $8.00 + $2.50/km, General 3w/4w $2.00 + $1.25/km.
 
 ### Try the full flow (two tabs)
+
+For a local demo flow, run `npm run reset -w @cargo/api` first to load the test data and start the server with `NODE_ENV` not set. Then read the login code from the server log. The steps below use the old demo accounts.
 
 1. **Customer tab** (`/customer/`): sign in as Rider 2. On the route step, type a pickup address or tap a saved place, tap the map to set the drop-off pin (or type an address and pick from the list), then tap **Continue**. Pick **General**, pick **3-wheeler tempo**, tap **Get price**, check the fare sheet, then tap **Confirm booking**.
 2. **Driver tab** (`/driver/`): sign in as Driver 1 (`+911000000003`), tap **Go online**. The map shows your position and pins for customer pickup requests near you. Within a few seconds a trip offer card appears with the fare and a 20-second countdown. Tap **Accept**.
@@ -98,9 +94,10 @@ Cancelling also works: in the customer app, tap **Cancel trip** while a trip is 
 
 Notes
 - The free plan sleeps after 15 minutes with no traffic. The first request after sleep can take 30–60 seconds.
-- `NODE_ENV` is set to `development` in `render.yaml` so the login code shows on the screen. This demo has no SMS provider. Change it to `production` only after a real SMS adapter is added.
-- Seeded accounts are the same as local (Rider1 `+911000000001`, Driver1 `+911000000003`, Admin `+911000000009`). The database in Atlas is shared with local runs.
-- Without `render.yaml`: **New +** → **Web Service**, build command `npm install && npm run build`, start command `npm start`, health check path `/api/v1/health`, and set the env vars `MONGODB_URL`, `JWT_SECRET`, `ESTIMATE_SECRET`, `NODE_VERSION=22`, `NODE_ENV=development`.
+- `NODE_ENV` is set to `production` in `render.yaml`. The login code is sent by SMS through Twilio and is never returned by the API.
+- Set these Render env vars: `MONGODB_URL`, `JWT_SECRET`, `ESTIMATE_SECRET`, `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`. If Render did not update `NODE_ENV`, set it to `production` in the Render dashboard.
+- The live database has no demo users or test bookings. `npm run purge-demo -w @cargo/api` removes old demo rows from the database.
+- Without `render.yaml`: **New +** → **Web Service**, build command `npm install && npm run build`, start command `npm start`, health check path `/api/v1/health`, and set the same env vars.
 - To point the APK at Render: `bash mobile/build-apk.sh https://cargo-app-xxxx.onrender.com`, then install the new `mobile/cargo.apk`. You can also type the Render URL on the app's first screen.
 
 ## Mobile app (Android APK)
@@ -111,7 +108,7 @@ Notes
 - Default server address in the APK: `https://cargo-way-to-home.onrender.com` — the Render web service (see "Deploy on Render"). It works on mobile data and any Wi-Fi without this computer. The free plan sleeps after 15 minutes with no traffic; the first open can take 30–60 seconds.
 - Local test server: `npm start` on `http://localhost:3000`. On the same Wi-Fi, you can type `http://<computer-IP>:3000` on the app's first screen. Change the address on the app's first screen or on the "Cannot reach the server" screen.
 - Rebuild: `bash mobile/build-apk.sh [default-server-url]`. The sign key is `mobile/cargo.keystore` (password `cargo123`, kept out of git).
-- The APK is a WebView wrapper. It does not bundle the web files; the app needs the server at the address above. The login code shows on the screen because the server runs in demo mode (`NODE_ENV=development`).
+- The APK is a WebView wrapper. It does not bundle the web files; the app needs the server at the address above. Login codes come by SMS from the production server.
 
 ## What each app does
 
@@ -119,8 +116,8 @@ Notes
 - **Sign in** (existing rider, phone + OTP) and **New customer** (name + phone + OTP) tabs. New accounts are saved in the database and sign in again with the same number.
 - Book flow: pickup and drop-off on an interactive map (OpenStreetMap tiles). Type an address and pick from the list, tap a saved place, tap the map to drop the pickup or drop-off pin, or use **Use my location**. Customers never see latitude or longitude — only place names and map pins.
 - Item category cards, compatible vehicle choice with price preview, fare sheet with breakdown, waiting policy and a 5-minute price hold timer. The price refreshes by itself when the hold expires. The vehicle and driver come from the customer's requirements (item category → allowed vehicle types, minimum capacity, then the nearest approved online driver with enough capacity and a good rating).
-- Trip screen: searching state with timer, driver card (name, rating, plate, vehicle), **Live trip map** with pickup, drop-off and the assigned driver's live truck marker (shared only while the trip is active), 5-step timeline that moves by itself from the driver's location, cancel with refund preview, payment after completion (UPI / Card / Wallet), **Rate your driver** card after completion, problem report form. Updates every 2.5 s.
-- Trips list, account page (name, saved places with a map picker and address search, no lat/lng fields), sign out, 30-minute idle sign-out.
+- Trip screen: searching state with timer, driver card (name, rating, plate, vehicle), **Live trip map** with pickup, drop-off and the assigned driver's live truck marker (shared only while the trip is active), 5-step timeline that moves by itself from the driver's location, cancel with refund preview, payment after completion (Razorpay UPI / Card / Wallet, or cash), **Rate your driver** card after completion, problem report form. Updates every 2.5 s.
+- Trips list, account page (name, saved places with a map picker and address search, no lat/lng fields), sign out. The session stays signed in until you sign out.
 
 **Driver app** (`frontend/driver/`)
 - **Sign in** tab for approved drivers (phone + OTP) and **New driver** tab to send a sign-up request to the admin (name, phone, vehicle type, vehicle number, licence number, capacity).
@@ -147,7 +144,7 @@ Notes
 - **Fare engine:** base + per-km × distance; distance uses haversine × 1.35 until Google Routes is wired; waiting charge after 5-minute grace at $0.50/min.
 - **Booking state machine:** `REQUESTED → ACCEPTED → EN_ROUTE_TO_PICKUP → ARRIVED_PICKUP → IN_TRANSIT → COMPLETED`, plus `CANCELLED` and `EXPIRED`; server-computed `actions` in every booking response.
 - **Dispatch:** nearest online, approved driver with matching vehicle type, enough capacity, no active booking, no pending offer, above the rating gate (4.0 after 10 ratings); 20 s offer TTL; one active booking per driver and one open request per rider.
-- **Payments (mock gateway):** pay after completion, idempotent `Idempotency-Key`, invoice number returned.
+- **Payments (Razorpay):** pay after completion through Razorpay Checkout (`POST /bookings/:id/pay/order`, then `POST /bookings/:id/pay/verify`). The server checks the signature and the payment amount. Cash is recorded with `POST /bookings/:id/pay`. Idempotent `Idempotency-Key`; invoice number returned.
 - **Ratings:** the customer rates the driver once per trip; the API still accepts a driver rating for audit tests, but the driver app does not show a rating card. Driver average updates.
 - **Disputes:** 48 h window from `completed_at`, one open dispute per trip, staff resolution with optional refund.
 - **Admin:** overview KPIs, driver verification, effective-dated rate cards, config patch with validation, disputes, refund review, audit log.
@@ -164,7 +161,7 @@ Routes use the `/api/v1` prefix (full contracts in TRD §5.2–5.5):
 - `me`: `GET/PATCH /me`, `GET/POST/DELETE /me/locations`
 - `categories`: `GET /categories`, `GET /categories/:id/fares`
 - `fares`: `POST /fares/estimate`
-- `bookings`: `POST/GET /bookings`, `GET /bookings/:id`, `POST /bookings/:id/cancel`, `/pay`, `/rating`, `/disputes`, `/en-route`, `/arrive`, `/start`, `/complete`
+- `bookings`: `POST/GET /bookings`, `GET /bookings/:id`, `POST /bookings/:id/cancel`, `/pay`, `/pay/order`, `/pay/verify`, `/rating`, `/disputes`, `/en-route`, `/arrive`, `/start`, `/complete`
 - `drivers`: `GET /drivers/me`, `GET /drivers/nearby`, `POST /drivers/reapply`, `POST /drivers/online`, `/offline`, `/location`; `GET /drivers/offers`, `/earnings`
 - `offers`: `POST /offers/:id/accept`, `/reject`
 - `disputes`: `GET /disputes`, `GET /disputes/:id`
@@ -174,18 +171,16 @@ Errors use the envelope from TRD 5.1: `error.code`, `error.message`, `error.deta
 
 ## Environment variables (backend)
 
-The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `NODE_ENV` (when `production`, OTP `dev_code` is not returned and the OTP wait is 30 s; locally it is 5 s).
+The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
 
 On networks where Node's built-in DNS lookup cannot resolve the cluster (for example when the local resolver is a loopback stub), the API falls back to `8.8.8.8` and `1.1.1.1` for `mongodb+srv` URLs. Set `MONGODB_DNS_SERVERS` to use other DNS servers. The cluster user needs `readWriteAnyDatabase` role; `dropDatabase` is not needed because the reset command deletes documents, not databases.
 
-## External services — local mocks now, API keys later
+## External services
 
-No API keys are needed to run the demo. These parts are local mocks and are the places to plug in real services when keys are available:
-
-| Need | Current local behaviour | Where to change |
-|------|-------------------------|-----------------|
-| OTP / SMS | code is logged and returned as `dev_code` outside production | `backend/api/src/auth/` (swap in AWS SNS or any SMS provider) |
-| Payments | mock gateway, instant capture, invoice number | `backend/api/src/payment/payment.service.ts` (swap in Razorpay) |
+| Need | Live behaviour | Local behaviour |
+|------|---------------|-----------------|
+| OTP / SMS | Twilio SMS (`TWILIO_*` env vars); no code is returned | code is logged and returned as `dev_code` |
+| Payments | Razorpay Checkout (`RAZORPAY_*` env vars) and cash | Razorpay keys can also be used locally; tests use the direct `pay` path |
 | Maps / distance | Frontend: Leaflet map with free OpenStreetMap tiles; address search and reverse geocoding use the public OpenStreetMap Nominatim service (no API key). Backend: haversine × 1.35 for fare distance. | Frontend map: `frontend/shared/map.js` (swap tiles or replace with Google Maps JS + Places when a key is ready). Backend distance: `backend/api/src/fare/fare.service.ts` (Google Routes). |
 | Push notifications | not sent | add FCM after the booking/offer events exist |
 | Email invoices | invoice number only, no PDF or email | `payment.service.ts` + AWS SES |

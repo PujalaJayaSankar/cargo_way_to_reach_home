@@ -193,7 +193,6 @@
     let phoneValue = '';
     let nameValue = '';
     let pending = null;
-    let devCode = null;
     let timer = null;
     let resendSeconds = 0;
     let resendBtnRef = null;
@@ -262,7 +261,6 @@
           phone: pending.phone,
           purpose: kind === 'signup' ? 'customer_signup' : 'customer_signin',
         });
-        devCode = data && data.dev_code ? data.dev_code : null;
         step = 'code';
         startResendCountdown();
         render();
@@ -280,7 +278,7 @@
       const submit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Send code');
       const form = h('form', { class: 'login-form', novalidate: '' },
         tabs(),
-        field('Phone number', phoneInput, 'Use the number of your account. Test rider: +911000000001.'),
+        field('Phone number', phoneInput, 'Use the phone number of your account.'),
         err, submit);
       form.addEventListener('submit', (ev) => {
         ev.preventDefault();
@@ -339,12 +337,6 @@
       otpInput = h('input', { id: 'login-otp', name: 'code', class: 'otp-input', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '000000', required: true });
       const errBox = h('div', { class: 'form-error', role: 'alert', hidden: 'true' });
       const submit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, isSignup ? 'Verify and create account' : 'Verify and sign in');
-      const devBox = h('div', { class: 'dev-code', hidden: 'true' });
-      if (devCode) {
-        const useBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { otpInput.value = devCode; hideErr(errBox); otpInput.focus(); } }, 'Use code');
-        devBox.replaceChildren(h('span', {}, 'Local test code: ', h('strong', {}, devCode)), useBtn);
-        devBox.hidden = false;
-      }
       const resendBtn = h('button', { class: 'link-btn', type: 'button' }, 'Resend code');
       resendBtnRef = resendBtn;
       updateResendBtn();
@@ -352,11 +344,10 @@
         resendBtn.disabled = true;
         hideErr(errBox);
         try {
-          const data = await publicPost('/auth/otp/request', {
+          await publicPost('/auth/otp/request', {
             phone: pending.phone,
             purpose: isSignup ? 'customer_signup' : 'customer_signin',
           });
-          devCode = data && data.dev_code ? data.dev_code : null;
           startResendCountdown();
           render();
           toast('We sent a new code.');
@@ -365,11 +356,10 @@
           updateResendBtn();
         }
       });
-      const changeBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); step = 'form'; devCode = null; render(); } }, isSignup ? 'Change details' : 'Change number');
+      const changeBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); step = 'form'; render(); } }, isSignup ? 'Change details' : 'Change number');
       const form = h('form', { class: 'login-form', novalidate: '' },
         h('p', { class: 'login-sent' }, `We sent a 6-digit code to ${phone}.`),
         field('6-digit code', otpInput),
-        devBox,
         errBox,
         submit,
         h('div', { class: 'login-row' }, changeBtn, resendBtn));
@@ -401,9 +391,9 @@
         } catch (err) {
           showErr(errBox, err && err.message ? err.message : 'Something went wrong. Please try again.');
           if (err && err.code === 'ACCOUNT_EXISTS') {
-            errBox.appendChild(h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); mode = 'signin'; step = 'form'; devCode = null; render(); } }, 'Sign in with this number'));
+            errBox.appendChild(h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); mode = 'signin'; step = 'form'; render(); } }, 'Sign in with this number'));
           } else if (err && err.code === 'ACCOUNT_NOT_FOUND') {
-            errBox.appendChild(h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); mode = 'signup'; step = 'form'; devCode = null; render(); } }, 'Create a new account'));
+            errBox.appendChild(h('button', { class: 'link-btn', type: 'button', onclick: () => { stopTimer(); mode = 'signup'; step = 'form'; render(); } }, 'Create a new account'));
           }
         } finally {
           submit.disabled = false;
@@ -423,7 +413,7 @@
           ? 'Enter the phone number of your account. We send you a 6-digit code.'
           : 'Enter your name and phone number. We send you a 6-digit code, then we save your account.'),
         step === 'form' ? (mode === 'signin' ? signinForm() : signupForm()) : codeStep(),
-        h('p', { class: 'login-foot' }, 'Customer app. Sessions end after 30 minutes with no activity. ', h('a', { href: '/' }, 'All apps')));
+        h('p', { class: 'login-foot' }, 'Customer app. ', h('a', { href: '/' }, 'All apps')));
       root.replaceChildren(card);
       if (step === 'code' && otpInput) {
         setTimeout(() => otpInput.focus(), 0);
@@ -451,11 +441,6 @@
     if (state.loginCleanup) {
       state.loginCleanup();
       state.loginCleanup = null;
-    }
-
-    if (auth.isIdle()) {
-      auth.endSession('You were signed out after 30 minutes with no activity.');
-      return;
     }
 
     const user = auth.user();
@@ -1225,7 +1210,7 @@
         // Payment
         if (b.actions && b.actions.can_pay) {
           const total = Number(b.final_fare !== null && b.final_fare !== undefined ? b.final_fare : b.estimate.amount);
-          const methods = [['upi', 'UPI'], ['card', 'Card'], ['wallet', 'Wallet']];
+          const methods = [['upi', 'UPI'], ['card', 'Card'], ['wallet', 'Wallet'], ['cash', 'Cash']];
           const payBtn = h('button', { class: 'btn btn-primary btn-lg btn-block', type: 'button', onclick: () => payNow(payBtn) }, `Pay ${fmtMoney(total)}`);
           nodes.push(h('div', { class: 'card form-stack' },
             h('h2', {}, 'Pay for this trip'),
@@ -1236,7 +1221,9 @@
                   onclick: () => { tripUi.method = val; render(); },
                 }, label))),
             payBtn,
-            h('p', { class: 'hint' }, 'Local demo: payments use a mock gateway. No real money moves.')));
+            h('p', { class: 'hint' }, tripUi.method === 'cash'
+              ? 'Pay the fare in cash to your driver, then tap the button to record it.'
+              : 'You pay securely through Razorpay. Choose UPI, card or wallet on the next screen.')));
         } else {
           const invoice = tripUi.paid && tripUi.paid.invoice ? tripUi.paid.invoice.invoice_number : null;
           nodes.push(h('div', { class: 'callout callout-success' }, icon('check'), h('p', {}, invoice ? `Paid. Invoice ${invoice}.` : 'This trip is paid.')));
@@ -1387,25 +1374,88 @@
       });
     }
 
+    function loadRazorpay() {
+      if (window.Razorpay) return Promise.resolve(window.Razorpay);
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        s.async = true;
+        s.onload = () => (window.Razorpay ? resolve(window.Razorpay) : reject(new Error('Payment checkout did not load.')));
+        s.onerror = () => reject(new Error('Payment checkout did not load. Check your internet connection.'));
+        document.head.appendChild(s);
+      });
+    }
+
     async function payNow(btn) {
       btn.disabled = true;
       const label = btn.textContent;
-      btn.textContent = 'Paying…';
-      try {
-        const key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-        const data = await auth.api('/bookings/' + encodeURIComponent(id) + '/pay', {
-          method: 'POST',
-          body: { method: tripUi.method },
-          headers: { 'Idempotency-Key': key },
-        });
+      btn.textContent = tripUi.method === 'cash' ? 'Saving…' : 'Opening payment…';
+      const key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+      const done = async (data) => {
         tripUi.paid = data;
         toast('Payment complete.');
         lastJson = '';
         await refresh();
-      } catch (err) {
+      };
+      const fail = (err) => {
         toast(err.message || 'Payment failed. Try another method.', 'error');
         btn.disabled = false;
         btn.textContent = label;
+      };
+      try {
+        if (tripUi.method === 'cash') {
+          const data = await auth.api('/bookings/' + encodeURIComponent(id) + '/pay', {
+            method: 'POST',
+            body: { method: 'cash' },
+            headers: { 'Idempotency-Key': key },
+          });
+          await done(data);
+          return;
+        }
+        const order = await auth.api('/bookings/' + encodeURIComponent(id) + '/pay/order', { method: 'POST', body: {} });
+        const Razorpay = await loadRazorpay();
+        const me = auth.user() || {};
+        const checkout = new Razorpay({
+          key: order.key_id,
+          amount: order.amount,
+          currency: order.currency,
+          name: order.name,
+          description: order.description,
+          order_id: order.order_id,
+          prefill: { name: me.full_name || '', contact: me.phone || '' },
+          theme: { color: '#1D4ED8' },
+          handler: async (resp) => {
+            try {
+              const data = await auth.api('/bookings/' + encodeURIComponent(id) + '/pay/verify', {
+                method: 'POST',
+                body: {
+                  razorpay_order_id: resp.razorpay_order_id,
+                  razorpay_payment_id: resp.razorpay_payment_id,
+                  razorpay_signature: resp.razorpay_signature,
+                  method: tripUi.method,
+                },
+                headers: { 'Idempotency-Key': key },
+              });
+              await done(data);
+            } catch (err) {
+              fail(err);
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              if (btn.disabled && btn.textContent !== label) {
+                btn.disabled = false;
+                btn.textContent = label;
+              }
+            },
+          },
+        });
+        checkout.on('payment.failed', () => {
+          fail(new Error('Payment failed. Try another method.'));
+        });
+        checkout.open();
+      } catch (err) {
+        fail(err);
       }
     }
 
@@ -1690,7 +1740,7 @@
         profileCard,
         placesCard,
         signOut,
-        h('p', { class: 'small muted center' }, 'Local demo. Payments use a mock gateway.'));
+        h('p', { class: 'small muted center' }, 'Online payments are processed securely.'));
 
       try {
         pickMap = MapKit.create(mapHost, { center: locs[0] || MapKit.DELHI, zoom: 12 });
@@ -1722,6 +1772,5 @@
   // ------------------------------------------------------------------ boot
 
   window.addEventListener('hashchange', router);
-  auth.startIdleWatch();
   router();
 })();

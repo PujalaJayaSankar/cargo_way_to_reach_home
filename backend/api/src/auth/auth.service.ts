@@ -115,19 +115,54 @@ export class AuthService {
     }
     const code = sixDigitCode();
     const expiresAt = addSeconds(now, 300);
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (isProduction) {
+      await this.sendSms(phone, `Your Cargo_Way_To_Home code is ${code}. It is valid for 5 minutes. Do not share it with anyone.`);
+    }
     await this.db.collection('otps').updateOne(
       { _id: phone as never },
       { $set: { phone, code, attempts: 0, expires_at: expiresAt, last_sent_at: now } },
       { upsert: true },
     );
-    // SMS adapter (AWS SNS in TRD 3.7) is not wired in this local slice.
-    // The code is logged for local use and returned only when not in production.
-    if (process.env.NODE_ENV !== 'production') {
+    if (!isProduction) {
+      // Local development only: show the code in the server log and API response.
+      // Production never returns the code; it is sent by SMS instead.
       // eslint-disable-next-line no-console
       console.log(`[otp] ${phone} -> ${code} (local dev only)`);
       return { message: 'We sent a 6-digit code to your phone.', expires_in_seconds: 300, dev_code: code };
     }
     return { message: 'We sent a 6-digit code to your phone.', expires_in_seconds: 300 };
+  }
+
+  /** Send a real SMS with Twilio. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER. */
+  private async sendSms(to: string, body: string): Promise<void> {
+    const sid = process.env.TWILIO_ACCOUNT_SID;
+    const token = process.env.TWILIO_AUTH_TOKEN;
+    const from = process.env.TWILIO_FROM_NUMBER;
+    if (!sid || !token || !from) {
+      // eslint-disable-next-line no-console
+      console.error('[sms] Twilio is not configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER.');
+      throw new ApiError(503, 'SMS_NOT_CONFIGURED', 'Phone code service is not ready. Please try again later.');
+    }
+    let res: Response;
+    try {
+      const form = new URLSearchParams({ To: to, From: from, Body: body });
+      res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64'),
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+      });
+    } catch {
+      throw new ApiError(502, 'SMS_FAILED', 'We could not send the code. Check your network and try again.');
+    }
+    if (!res.ok) {
+      // eslint-disable-next-line no-console
+      console.error('[sms] Twilio send failed', res.status, await res.text().catch(() => ''));
+      throw new ApiError(502, 'SMS_FAILED', 'We could not send the code. Check your number and try again.');
+    }
   }
 
   async verifyOtp(phone: string, code: string, purpose?: string): Promise<TokenResponse> {
@@ -372,7 +407,7 @@ export class AuthService {
       id,
       user_id: user.id,
       token_hash: sha256Hex(refreshToken),
-      expires_at: addSeconds(now, 30 * 24 * 3600),
+      expires_at: addSeconds(now, 365 * 24 * 3600),
       revoked_at: null,
       created_at: now,
     });

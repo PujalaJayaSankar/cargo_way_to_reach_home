@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "dev": "node dist/main.js",
     "seed": "node dist/db/seed-cli.js",
+    "purge-demo": "node dist/db/purge-demo-cli.js",
     "reset": "node dist/db/reset-cli.js",
     "test": "vitest run"
   },

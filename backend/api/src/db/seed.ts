@@ -19,7 +19,7 @@ const CATEGORIES: SeedCategory[] = [
   { id: 'cat_general', name: 'General', description: 'Boxes, small items', vehicleTypes: ['3w', '4w'], minCapacityKg: 0, baseFareCents: 200, perKmRateCents: 125 },
 ];
 
-const PHONES = {
+export const DEMO_PHONES = {
   rider1: '+911000000001',
   rider2: '+911000000002',
   driver1: '+911000000003',
@@ -30,6 +30,7 @@ const PHONES = {
   driver6: '+911000000008',
   admin: '+911000000009',
 };
+const PHONES = DEMO_PHONES;
 
 const VEHICLES: Array<{ id: string; number: string; type: '3w' | '4w'; capacity: number }> = [
   { id: 'veh_dl01', number: 'DL-01', type: '3w', capacity: 500 },
@@ -57,15 +58,11 @@ function upsert(id: string, fields: Record<string, unknown>): AnyBulkWriteOperat
 }
 
 /**
- * Seed the PRD test data (idempotent). Safe to run many times.
- * Existing documents are not changed, so user changes stay.
- * Geometry for test users: Delhi-area points, about 5 km apart.
+ * Seed the live catalogue data: item categories and rate cards.
+ * This is configuration, not test data. It is idempotent and safe to run on every start.
  */
-export async function seedDatabase(db: DatabaseService): Promise<void> {
+export async function seedConfig(db: DatabaseService): Promise<void> {
   const now = new Date().toISOString();
-  const pickup = { lat: 28.6139, lng: 77.209 };
-  const drop = { lat: 28.5708, lng: 77.209 };
-
   const categories: AnyBulkWriteOperation<Document>[] = [];
   const rateCards: AnyBulkWriteOperation<Document>[] = [];
   CATEGORIES.forEach((c, index) => {
@@ -87,11 +84,69 @@ export async function seedDatabase(db: DatabaseService): Promise<void> {
         effective_from: '2020-01-01T00:00:00.000Z',
         effective_to: null,
         is_active: 1,
-        created_by: 'usr_admin',
+        created_by: 'system',
         created_at: now,
       }));
     }
   });
+  await Promise.all([
+    db.collection('categories').bulkWrite(categories, { ordered: false }),
+    db.collection('rate_cards').bulkWrite(rateCards, { ordered: false }),
+  ]);
+}
+
+/** Clean a phone number for the admin bootstrap account. */
+function cleanPhone(value: string): string {
+  let v = value.trim().replace(/[\s\-().]/g, '');
+  if (/^\d{10}$/.test(v)) v = '+91' + v;
+  else if (/^91\d{10}$/.test(v)) v = '+' + v;
+  else if (/^0\d{10}$/.test(v)) v = '+91' + v.slice(1);
+  return v;
+}
+
+/**
+ * Create or promote the first admin account from ADMIN_PHONE.
+ * Use this to get into the admin console in a live database with no test users.
+ */
+export async function ensureAdminUser(db: DatabaseService, rawPhone: string, name?: string): Promise<string> {
+  const phone = cleanPhone(rawPhone);
+  const now = new Date().toISOString();
+  const existing = await db.collection('users').findOne<{ id: string; role: string }>({ phone }, { projection: { _id: 0, id: 1, role: 1 } });
+  if (existing) {
+    await db.collection('users').updateOne(
+      { _id: existing.id as never },
+      { $set: { role: 'ADMIN', is_active: 1, phone_verified_at: now } },
+    );
+    return existing.id;
+  }
+  const id = 'usr_admin';
+  await db.collection('users').updateOne(
+    { _id: id as never },
+    {
+      $setOnInsert: {
+        id,
+        phone,
+        email: null,
+        full_name: name || 'Admin',
+        role: 'ADMIN',
+        is_active: 1,
+        phone_verified_at: now,
+        created_at: now,
+      },
+    },
+    { upsert: true },
+  );
+  return id;
+}
+
+/**
+ * Seed the PRD demo data for tests and local demos (idempotent).
+ * Never call this on a live database.
+ */
+export async function seedDemoData(db: DatabaseService): Promise<void> {
+  const now = new Date().toISOString();
+  const pickup = { lat: 28.6139, lng: 77.209 };
+  const drop = { lat: 28.5708, lng: 77.209 };
 
   const userFields = (phone: string, name: string, role: string) => ({
     phone,
@@ -155,11 +210,15 @@ export async function seedDatabase(db: DatabaseService): Promise<void> {
   });
 
   await Promise.all([
-    db.collection('categories').bulkWrite(categories, { ordered: false }),
-    db.collection('rate_cards').bulkWrite(rateCards, { ordered: false }),
     db.collection('users').bulkWrite(users, { ordered: false }),
     db.collection('locations').bulkWrite(locations, { ordered: false }),
     db.collection('drivers').bulkWrite(drivers, { ordered: false }),
     db.collection('vehicles').bulkWrite(vehicles, { ordered: false }),
   ]);
+}
+
+/** Config plus demo data. Tests and local demos use this. Live start uses seedConfig only. */
+export async function seedDatabase(db: DatabaseService): Promise<void> {
+  await seedConfig(db);
+  await seedDemoData(db);
 }

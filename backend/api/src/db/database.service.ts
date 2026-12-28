@@ -3,7 +3,7 @@ import { MongoClient, Db, Collection, Document } from 'mongodb';
 import { getServers, setServers } from 'node:dns';
 import { resolve } from 'node:path';
 import { ensureIndexes } from './schema';
-import { seedDatabase } from './seed';
+import { ensureAdminUser, seedConfig } from './seed';
 
 /** Load backend/api/.env so the MongoDB URL is available when the shell does not set it. */
 function loadEnv(): void {
@@ -77,7 +77,12 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     }
     await this.connect(url);
     if (process.env.SEED_ON_START !== 'false') {
-      await seedDatabase(this);
+      // Live start seeds only the catalogue (categories and rate cards).
+      // Demo users and bookings are never added to a live database.
+      await seedConfig(this);
+    }
+    if (process.env.ADMIN_PHONE) {
+      await ensureAdminUser(this, process.env.ADMIN_PHONE, process.env.ADMIN_NAME || 'Admin');
     }
   }
 

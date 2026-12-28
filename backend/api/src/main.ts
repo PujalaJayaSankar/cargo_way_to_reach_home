@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { ApiExceptionFilter } from './common/errors';
 
@@ -17,6 +18,14 @@ async function bootstrap() {
   // dist/main.js -> backend/api/dist, so ../../../frontend is <repo>/frontend.
   const frontendDir = join(__dirname, '..', '..', '..', 'frontend');
   app.useStaticAssets(frontendDir);
+
+  // Friendly routing: unknown page links go back to the landing page.
+  // API routes and missing files still return their own errors.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/') || extname(req.path)) return next();
+    if (res.headersSent) return next();
+    return res.redirect(302, '/');
+  });
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);

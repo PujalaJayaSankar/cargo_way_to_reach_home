@@ -334,28 +334,27 @@
 
   // ------------------------------------------------------------------ auth client (one per app)
 
-  function createAuth({ storageKey, onSessionEnded, idleMs = 30 * 60 * 1000 }) {
+  function createAuth({ storageKey, onSessionEnded }) {
     let refreshing = null;
     let lastTouch = 0;
-    let idleTimer = null;
 
     function load() {
       try {
-        return JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+        return JSON.parse(localStorage.getItem(storageKey) || 'null');
       } catch {
         return null;
       }
     }
     function save(value) {
       try {
-        sessionStorage.setItem(storageKey, JSON.stringify(value));
+        localStorage.setItem(storageKey, JSON.stringify(value));
       } catch {
         /* storage may be off */
       }
     }
     function clear() {
       try {
-        sessionStorage.removeItem(storageKey);
+        localStorage.removeItem(storageKey);
       } catch {
         /* ignore */
       }
@@ -441,10 +440,6 @@
         }).catch(() => {});
       }
       clear();
-      if (idleTimer) {
-        clearInterval(idleTimer);
-        idleTimer = null;
-      }
       if (typeof onSessionEnded === 'function') onSessionEnded(notice || '');
     }
 
@@ -461,22 +456,7 @@
       save(s);
     }
 
-    function startIdleWatch() {
-      ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, touch, { passive: true }));
-      if (idleTimer) clearInterval(idleTimer);
-      idleTimer = setInterval(() => {
-        const s = load();
-        if (!s) return;
-        if (Date.now() - (s.lastActivity || 0) > idleMs) endSession('You were signed out after 30 minutes with no activity.');
-      }, 60000);
-    }
-
-    function isIdle() {
-      const s = load();
-      return Boolean(s && Date.now() - (s.lastActivity || 0) > idleMs);
-    }
-
-    return { load, save, clear, user, api, startSession, endSession, touch, startIdleWatch, isIdle, tryRefresh };
+    return { load, save, clear, user, api, startSession, endSession, touch, tryRefresh };
   }
 
   // ------------------------------------------------------------------ shared OTP login form
@@ -504,13 +484,11 @@
     const otpError = h('div', { class: 'form-error', role: 'alert', hidden: 'true' });
     const otpSubmit = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Verify and sign in');
     const otpSentTo = h('p', { class: 'login-sent' }, '');
-    const devBox = h('div', { class: 'dev-code', hidden: 'true' });
     const resendBtn = h('button', { class: 'link-btn', type: 'button' }, 'Resend code');
     const changeBtn = h('button', { class: 'link-btn', type: 'button' }, 'Change number');
     const otpStep = h('form', { class: 'login-form', hidden: 'true', novalidate: '' },
       otpSentTo,
       field('6-digit code', otpInput),
-      devBox,
       otpError,
       otpSubmit,
       h('div', { class: 'login-row' }, changeBtn, resendBtn));
@@ -556,19 +534,11 @@
       btn.disabled = true;
       if (isPhoneStep) phoneSubmit.textContent = 'Sending…';
       try {
-        const data = await publicPost('/auth/otp/request', { phone });
+        await publicPost('/auth/otp/request', { phone });
         phoneStep.hidden = true;
         otpStep.hidden = false;
         otpInput.value = '';
         otpSentTo.textContent = `We sent a 6-digit code to ${phone}.`;
-        if (data && data.dev_code) {
-          const useBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { otpInput.value = data.dev_code; hideErr(otpError); otpInput.focus(); } }, 'Use code');
-          devBox.replaceChildren(h('span', {}, 'Local test code: ', h('strong', {}, data.dev_code)), useBtn);
-          devBox.hidden = false;
-        } else {
-          devBox.hidden = true;
-          devBox.replaceChildren();
-        }
         startResendCountdown();
         otpInput.focus();
       } catch (err) {
@@ -590,7 +560,7 @@
       hideErr(phoneError);
       phone = phoneInput.value.trim();
       if (!/^\+?[1-9]\d{7,14}$/.test(phone)) {
-        showErr(phoneError, 'Enter a phone number with country code. Example: +911000000001.');
+        showErr(phoneError, 'Enter a phone number with country code. Example: +919876543210.');
         phoneInput.focus();
         return;
       }

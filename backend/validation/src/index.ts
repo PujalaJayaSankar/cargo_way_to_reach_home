@@ -121,6 +121,13 @@ export const savingsAddressSchema = z.object({
 });
 
 export const paySchema = z.object({
+  method: z.enum(['upi', 'card', 'wallet', 'cash']).default('upi'),
+});
+
+export const payVerifySchema = z.object({
+  razorpay_order_id: z.string().min(5).max(100),
+  razorpay_payment_id: z.string().min(5).max(100),
+  razorpay_signature: z.string().min(10).max(300),
   method: z.enum(['upi', 'card', 'wallet']).default('upi'),
 });
 

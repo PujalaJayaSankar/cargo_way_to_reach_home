@@ -7,9 +7,9 @@
 
   const API = '/api/v1';
   const STAFF_ROLES = ['ADMIN', 'SUPPORT', 'OPS'];
-  const IDLE_MS = 30 * 60 * 1000;
   const AUTO_REFRESH_MS = 5 * 60 * 1000;
   const SESSION_KEY = 'cargo_admin_session';
+  const ENV_LABEL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'Local' : 'Live';
 
   const BOOKING_STATUSES = ['REQUESTED', 'ACCEPTED', 'EN_ROUTE_TO_PICKUP', 'ARRIVED_PICKUP', 'IN_TRANSIT', 'COMPLETED', 'CANCELLED', 'EXPIRED'];
   const DRIVER_STATUSES = ['PENDING', 'SUBMITTED', 'IN_REVIEW', 'APPROVED', 'REJECTED'];
@@ -59,6 +59,7 @@
     config: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
     menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
     refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
@@ -137,21 +138,21 @@
   const session = {
     load() {
       try {
-        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+        return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
       } catch {
         return null;
       }
     },
     save(value) {
       try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
+        localStorage.setItem(SESSION_KEY, JSON.stringify(value));
       } catch {
         /* storage may be disabled; the user will sign in again on reload */
       }
     },
     clear() {
       try {
-        sessionStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(SESSION_KEY);
       } catch {
         /* ignore */
       }
@@ -456,7 +457,8 @@
           h('div', {}, h('div', { class: 'brand-name' }, 'Cargo_Way_To_Home'), h('div', { class: 'brand-sub' }, 'Admin Console'))),
         h('nav', { class: 'nav' }, navItems),
         h('div', { class: 'sidebar-foot' },
-          h('div', { class: 'env-badge' }, 'LOCAL'),
+          h('a', { class: 'nav-item', href: '/' }, icon('home'), h('span', {}, 'All apps')),
+          h('div', { class: 'env-badge' }, ENV_LABEL.toUpperCase()),
           h('div', {}, h('div', { class: 'who-name' }, user.full_name || 'Staff'), h('div', { class: 'who-role' }, user.role))),
       ),
       h('div', { class: 'main' },
@@ -464,7 +466,7 @@
           h('button', { class: 'icon-btn menu-btn', type: 'button', 'aria-label': 'Open menu', 'aria-controls': 'sidebar', onclick: toggleSidebar }, icon('menu')),
           h('div', { class: 'topbar-title' }, title),
           h('div', { class: 'topbar-right' },
-            h('span', { class: 'env-chip' }, 'Local'),
+            h('span', { class: 'env-chip' }, ENV_LABEL),
             h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => signOut() }, icon('logout'), 'Sign out'))),
         h('main', { class: 'content', id: 'main-content', tabindex: '-1' }, content),
       ),
@@ -481,10 +483,6 @@
     let s = session.load();
     let path = currentPath();
 
-    if (s && Date.now() - (s.lastActivity || 0) > IDLE_MS) {
-      signOut('You were signed out after 30 minutes with no activity.');
-      return;
-    }
     if (s && (!s.user || !STAFF_ROLES.includes(s.user.role))) {
       session.clear();
       s = null;
@@ -700,7 +698,7 @@
       state.loginTimer = null;
     }
 
-    let phone = '+911000000009';
+    let phone = '';
 
     const phoneInput = h('input', {
       id: 'login-phone', name: 'phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel',
@@ -709,7 +707,7 @@
     const phoneError = h('div', { class: 'form-error', role: 'alert', hidden: 'true' });
     const phoneSubmit = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Send code');
     const phoneStep = h('form', { class: 'login-form', novalidate: '' },
-      field('Phone number', phoneInput, 'Use the staff phone number with country code. Local test admin: +911000000009.'),
+      field('Phone number', phoneInput, 'Use your staff phone number with country code.'),
       phoneError,
       phoneSubmit);
 
@@ -720,13 +718,11 @@
     const otpError = h('div', { class: 'form-error', role: 'alert', hidden: 'true' });
     const otpSubmit = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Verify and sign in');
     const otpSentTo = h('p', { class: 'page-sub' }, '');
-    const devBox = h('div', { class: 'dev-code', hidden: 'true' });
     const resendBtn = h('button', { class: 'link-btn', type: 'button' }, 'Resend code');
     const changeBtn = h('button', { class: 'link-btn', type: 'button' }, 'Change number');
     const otpStep = h('form', { class: 'login-form', hidden: 'true', novalidate: '' },
       otpSentTo,
       field('6-digit code', otpInput),
-      devBox,
       otpError,
       otpSubmit,
       h('div', { class: 'login-row' }, changeBtn, resendBtn));
@@ -767,19 +763,11 @@
       btn.disabled = true;
       if (btn === phoneSubmit) phoneSubmit.textContent = 'Sending…';
       try {
-        const data = await api('/auth/otp/request', { method: 'POST', body: { phone } });
+        await api('/auth/otp/request', { method: 'POST', body: { phone } });
         phoneStep.hidden = true;
         otpStep.hidden = false;
         otpInput.value = '';
         otpSentTo.textContent = `We sent a 6-digit code to ${phone}.`;
-        if (data && data.dev_code) {
-          const useBtn = h('button', { class: 'link-btn', type: 'button', onclick: () => { otpInput.value = data.dev_code; hideErr(otpError); otpInput.focus(); } }, 'Use code');
-          devBox.replaceChildren(h('span', {}, 'Local test code: ', h('strong', {}, data.dev_code)), useBtn);
-          devBox.hidden = false;
-        } else {
-          devBox.hidden = true;
-          devBox.replaceChildren();
-        }
         hideErr(otpError);
         startResendCountdown();
         otpInput.focus();
@@ -803,7 +791,7 @@
       hideErr(phoneError);
       phone = phoneInput.value.trim();
       if (!/^\+?[1-9]\d{7,14}$/.test(phone)) {
-        showErr(phoneError, 'Enter a phone number with country code. Example: +911000000009.');
+        showErr(phoneError, 'Enter a phone number with country code. Example: +919876543210.');
         phoneInput.focus();
         return;
       }
@@ -860,7 +848,7 @@
       h('p', { class: 'page-sub' }, 'Sign in with your staff phone number. We send a 6-digit code.'),
       phoneStep,
       otpStep,
-      h('p', { class: 'login-foot' }, 'Admin, support and ops staff only. Sessions end after 30 minutes with no activity. ', h('a', { href: '/' }, 'All apps')));
+      h('p', { class: 'login-foot' }, 'Admin, support and ops staff only. ', h('a', { href: '/' }, 'All apps')));
 
     const app = document.getElementById('app');
     app.replaceChildren(h('div', { class: 'login-screen' }, card));
@@ -1537,15 +1525,6 @@
   }
 
   window.addEventListener('hashchange', render);
-  ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, touchSession, { passive: true }));
-
-  setInterval(() => {
-    const s = session.load();
-    if (!s) return;
-    if (Date.now() - (s.lastActivity || 0) > IDLE_MS) {
-      signOut('You were signed out after 30 minutes with no activity.');
-    }
-  }, 60000);
 
   render();
 })();

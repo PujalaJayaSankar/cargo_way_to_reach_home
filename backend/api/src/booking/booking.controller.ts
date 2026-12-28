@@ -6,7 +6,7 @@ import { DisputeService } from '../dispute/dispute.service';
 import { AuthGuard, CurrentUser, RequestUser } from '../auth/auth.guard';
 import { parseWith } from '../common/errors';
 import {
-  cancelBookingSchema, createBookingSchema, disputeCreateSchema, driverLocationSchema, driverReapplySchema, paySchema, ratingSchema,
+  cancelBookingSchema, createBookingSchema, disputeCreateSchema, driverLocationSchema, driverReapplySchema, paySchema, payVerifySchema, ratingSchema,
 } from '@cargo/validation';
 
 @Controller('bookings')
@@ -52,6 +52,24 @@ export class BookingController {
   ) {
     const input = parseWith(paySchema, body ?? {});
     return this.payments.pay(user, id, input.method, idempotencyKey);
+  }
+
+  @Post(':id/pay/order')
+  @HttpCode(200)
+  createPayOrder(@CurrentUser() user: RequestUser, @Param('id') id: string) {
+    return this.payments.createOrder(user, id);
+  }
+
+  @Post(':id/pay/verify')
+  @HttpCode(200)
+  verifyPay(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    const input = parseWith(payVerifySchema, body ?? {});
+    return this.payments.verifyPayment(user, id, input, idempotencyKey);
   }
 
   @Post(':id/rating')

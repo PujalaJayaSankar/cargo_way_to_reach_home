@@ -1,4 +1,4 @@
-# Render Blueprint: one free Node web service for the Cargo API and the web apps.
+# Render Blueprint: one Node web service for the Cargo API and the web apps.
 # Docs: https://render.com/docs/blueprint-spec
 services:
   - type: web
@@ -13,17 +13,32 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Render sets NODE_ENV=production by default. This demo has no SMS
-      # provider, so the login code is only returned outside production.
-      # Set this to "production" when a real SMS adapter is added.
+      # Production mode: the login code is sent by SMS and is never returned by the API.
       - key: NODE_ENV
-        value: development
+        value: production
       - key: MONGODB_URL
         sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: ESTIMATE_SECRET
         generateValue: true
+      # Creates the first admin account for this phone number on start.
+      - key: ADMIN_PHONE
+        value: "+917995807245"
+      - key: ADMIN_NAME
+        value: "Admin"
+      # Twilio SMS for real OTP login codes.
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
+      # Razorpay for real online payments.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
       - key: SEED_ON_START
         value: "true"
       - key: SCHEDULER_ENABLED
