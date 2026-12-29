@@ -24,6 +24,16 @@ export const CONFIG_DEFAULTS: Record<string, number | string | boolean> = {
   tracking_interval_en_route_seconds: 15,
   tracking_interval_in_transit_seconds: 30,
   eta_refresh_seconds: 30,
+  // AI hybrid RAG chatbot (chatbot TRD 5-8). Read on every request, so a change
+  // in the admin config page applies without a restart (hot reload).
+  chatbot_enabled: true,
+  chatbot_llm_base_url: '',
+  chatbot_llm_timeout_ms: 5000,
+  chatbot_embedding_timeout_ms: 500,
+  chatbot_top_k: 5,
+  chatbot_confidence_threshold: 0.65,
+  chatbot_rate_limit_user_per_min: 10,
+  chatbot_rate_limit_staff_per_min: 60,
 };
 
 interface ConfigDoc {

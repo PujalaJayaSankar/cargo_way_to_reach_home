@@ -15,14 +15,14 @@ All **backend** code is in `backend/`. All **frontend** code is in `frontend/`. 
 
 ```
 backend/
-  api/                 NestJS API (auth, catalog, fare, booking, dispatch, payment, rating, dispute, admin, config, db)
+  api/                 NestJS API (auth, catalog, fare, booking, dispatch, payment, rating, dispute, admin, config, db, chatbot)
     .env               MongoDB URL (MONGODB_URL) for the API; ignored by git
     .env.example       Template for the .env file
   validation/          Shared zod request schemas (@cargo/validation), used by the API
 frontend/
   index.html           Launcher page
   landing.css
-  shared/              Shared frontend code: tokens.css, ui.css, core.js (DOM helpers, session, OTP login form), map.js (Leaflet maps + address search)
+  shared/              Shared frontend code: tokens.css, ui.css, core.js (DOM helpers, session, OTP login form), map.js (Leaflet maps + address search), chatbot.js + chatbot.css (AI assistant widget)
   customer/            Customer app: index.html, styles.css, app.js
   driver/              Driver app: index.html, styles.css, app.js
   admin/               Admin console: index.html, styles.css, app.js
@@ -45,6 +45,15 @@ npm test               # 52 unit/integration tests (vitest) on a MongoDB test da
 ```
 
 Open **http://localhost:3000/** in your browser and pick an app. Use two browser tabs to try the full flow (customer in one tab, driver in the other).
+
+### Run in Podman
+
+```bash
+bash scripts/podman-up.sh    # build the image, start MongoDB and the app
+bash scripts/podman-down.sh  # stop the containers
+```
+
+Open **http://localhost:3000/**. This starts its own MongoDB container (`cargo-mongo`) with a local data volume, so it does not use the Atlas database in `backend/api/.env`. `NODE_ENV` is `development`, so the login code shows on the screen and no SMS account is needed. The admin login for `7995807245` works here too. You can also use `podman compose up -d --build` when a compose provider is installed. The image is built from `Containerfile`. Podman starts its Linux machine on first use.
 
 The API stores its data in MongoDB Atlas. The connection URL is in `backend/api/.env` (key `MONGODB_URL`, database `cargo`). The API loads that file itself, so `npm start` works without extra setup. The database name is taken from the URL path; if the URL has no name, `MONGODB_DB` or `cargo` is used.
 
@@ -82,6 +91,49 @@ For a local demo flow, run `npm run reset -w @cargo/api` first to load the test 
 
 Cancelling also works: in the customer app, tap **Cancel trip** while a trip is requested or before the driver is en route for an automatic full refund. After en route, the cancellation goes to the admin refunds queue, and the 48-hour SLA sweep applies the 50% base-fare partial refund rule.
 
+## AI assistant (hybrid RAG chatbot)
+
+The chatbot from `PRD - AI Hybrid RAG Chatbot (Cargo Platform).pdf` and `TRD - AI Hybrid RAG Chatbot (Cargo Platform).pdf` is built into the API and appears in all three apps as a **Help** button (bottom right). It answers questions about platform policies and about the signed-in user's own bookings, and it shows a citation for every answer.
+
+**How it works** (`backend/api/src/chatbot/`)
+
+- `policy-corpus.ts` — grounded policy chunks for FR-02, FR-04, FR-05, FR-08, FR-16, FR-20, driver and payment rules, plus the error-code glossary (`VEHICLE_TYPE_NOT_ALLOWED`, `ESTIMATE_EXPIRED`, ...).
+- `retrieval.service.ts` — hybrid search in the `rag_chunks` collection: dense candidates from stored embeddings (cosine, top 20) and sparse BM25 candidates over stored terms (top 20), merged with reciprocal rank fusion (k = 60), top 5 chunks. Global policy rows have `tenant_owner_id = null`; booking, payment, refund and dispute rows carry the user id, so the tenant filter runs before ranking.
+- `chatbot.service.ts` — sessions, messages, feedback, rate limit (10 questions a minute for riders and drivers, 60 for staff), the booking corpus rebuild (last 10 bookings with event log, payments, refunds, disputes), prompt assembly, confidence gate and the human hand-off.
+- `llm.service.ts` — proxy to the model worker. The client never sees the tunnel URL: the API adds `Authorization: Bearer <CHATBOT_LLM_API_KEY>` and `X-Chatbot-API-Key: <CHATBOT_TUNNEL_KEY>`. Circuit breaker: 3 failures (timeout or 5xx) open the breaker for 60 s, then one test request (half-open). A health probe runs every 30 s.
+- `pii.ts` — phone numbers, card numbers, OTP digits, GPS pairs and street-level addresses are removed before the text reaches the model or the index.
+
+**Answer modes**
+
+| Mode | When | What the user sees |
+|------|------|--------------------|
+| `hybrid_llm` / `sparse_llm` | Model key is set and the breaker is closed | Model answer grounded in the top chunks, with citations |
+| `hybrid_extractive` | No model key yet | The matching policy text and citations, clearly labelled as text only |
+| `degraded` | Model timeout, 5xx, breaker open | "The AI assistant is temporarily unavailable", and the question is put in the support queue |
+| `clarify` | Confidence below `chatbot_confidence_threshold` (0.65) | Topic buttons instead of a generated answer (no hallucination) |
+
+**Set your own API key** (no restart of the app is needed after a code change, only a restart for env changes):
+
+```bash
+# in backend/api/.env
+CHATBOT_LLM_BASE_URL=https://api.openai.com/v1   # or your Colab tunnel URL
+CHATBOT_LLM_API_KEY=sk-...
+CHATBOT_LLM_MODEL=gpt-4o-mini
+CHATBOT_TUNNEL_KEY=change-me                      # optional, sent as X-Chatbot-API-Key
+CHATBOT_EMBEDDING_BASE_URL=https://api.openai.com/v1
+CHATBOT_EMBEDDING_API_KEY=sk-...                  # same key is fine
+CHATBOT_EMBEDDING_MODEL=text-embedding-3-small
+```
+
+Any OpenAI-compatible `/chat/completions` and `/embeddings` endpoint works. A Colab worker behind a tunnel must also answer `GET /health`. Without keys the assistant still answers from the policy corpus (extractive mode). Keep the keys in `backend/api/.env` or the server environment; never in the frontend files.
+
+**Admin console**
+
+- **Assistant** page (`/admin/#/assistant`): model status, circuit breaker, tunnel configured, embedding status, retrieval and model latency, index size, feedback ratio and the human support queue.
+- **Config** page: assistant limits (rate limits, confidence gate, top-k, timeouts). The tunnel URL can be changed at run time with `PATCH /api/v1/admin/configs` and `chatbot_llm_base_url`.
+
+The assistant never cancels a trip, changes a fare or moves money. It explains and cites; a case that needs an action goes to the support queue.
+
 ## Deploy on Render (public server)
 
 `render.yaml` at the repo root defines one free Render web service (`cargo-app`). It runs the API and serves `frontend/` from the same address, so the web apps and the APK work without this computer.
@@ -118,6 +170,7 @@ Notes
 - Item category cards, compatible vehicle choice with price preview, fare sheet with breakdown, waiting policy and a 5-minute price hold timer. The price refreshes by itself when the hold expires. The vehicle and driver come from the customer's requirements (item category → allowed vehicle types, minimum capacity, then the nearest approved online driver with enough capacity and a good rating).
 - Trip screen: searching state with timer, driver card (name, rating, plate, vehicle), **Live trip map** with pickup, drop-off and the assigned driver's live truck marker (shared only while the trip is active), 5-step timeline that moves by itself from the driver's location, cancel with refund preview, payment after completion (Razorpay UPI / Card / Wallet, or cash), **Rate your driver** card after completion, problem report form. Updates every 2.5 s.
 - Trips list, account page (name, saved places with a map picker and address search, no lat/lng fields), sign out. The session stays signed in until you sign out.
+- **Help** button (bottom right): the AI assistant, with citations, thumbs feedback and a human-agent hand-off.
 
 **Driver app** (`frontend/driver/`)
 - **Sign in** tab for approved drivers (phone + OTP) and **New driver** tab to send a sign-up request to the admin (name, phone, vehicle type, vehicle number, licence number, capacity).
@@ -126,6 +179,7 @@ Notes
 - Trip offers: offer sheet with fare, category, vehicle, pickup/drop-off and a 20-second auto-decline countdown; Accept or Decline; one active trip at a time.
 - Trip screen: **Trip map** with driver, pickup and drop-off pins, automatic trip steps from the driver location (accepted → on the way → at pickup → moving → complete), live location sent every 3 s (from phone GPS when allowed, else the map pin), **Use my phone location** button, waiting charge shown on the fare card, cancel trip. No manual step buttons and no rider-rating card.
 - Earnings: today, this week, all time totals and the completed trip list. Account page: name edit, sign out.
+- **Help** button (bottom right): the AI assistant (waiting charges, cancellation shares, payout questions) with citations.
 
 **Admin console** (`frontend/admin/`)
 - Dashboard KPI cards (bookings, revenue captured, active drivers, cancel rate, match success, average rating, pending driver requests), booking outcome bars, people/fleet summary; auto-refresh every 5 minutes.
@@ -134,7 +188,9 @@ Notes
 - Disputes: queue with SLA chips; resolve with refund, warning or no action (ADMIN, SUPPORT).
 - Refunds: manual review queue; approve full or partial, or reject (ADMIN).
 - Rate Cards: current and past cards; create an effective-dated card (ADMIN).
-- Config: grouped settings with a before/after diff before saving (ADMIN can edit, OPS can view).
+- Config: grouped settings with a before/after diff before saving (ADMIN can edit, OPS can view), including the AI assistant limits.
+- **Assistant**: model and tunnel status, circuit breaker, retrieval index size, latency, feedback ratio and the human support queue.
+- **Help** button (bottom right): the AI assistant, the same widget as the other apps.
 
 ## Implemented rules (TRD references)
 
@@ -165,13 +221,15 @@ Routes use the `/api/v1` prefix (full contracts in TRD §5.2–5.5):
 - `drivers`: `GET /drivers/me`, `GET /drivers/nearby`, `POST /drivers/reapply`, `POST /drivers/online`, `/offline`, `/location`; `GET /drivers/offers`, `/earnings`
 - `offers`: `POST /offers/:id/accept`, `/reject`
 - `disputes`: `GET /disputes`, `GET /disputes/:id`
-- `admin`: `analytics/overview`, `bookings`, `drivers`, `drivers/:id/verify`, `rate-cards` (GET/POST), `configs` (GET/PATCH), `disputes`, `disputes/:id/resolve`, `refunds`, `refunds/:id/review`
+- `admin`: `analytics/overview`, `bookings`, `drivers`, `drivers/:id/verify`, `rate-cards` (GET/POST), `configs` (GET/PATCH), `disputes`, `disputes/:id/resolve`, `refunds`, `refunds/:id/review`, `chatbot/health`, `chatbot/tickets`
+- `chatbot`: `POST /chatbot/query` (session id optional, returns `messageId`, `response`, `citations`, `mode`, `confidence`)
+- `chat`: `POST /chat/sessions`, `GET /chat/sessions`, `GET /chat/sessions/:id/messages`, `POST /chat/feedback` (1 or -1), `POST /chat/escalate` (human agent)
 
 Errors use the envelope from TRD 5.1: `error.code`, `error.message`, `error.details`, `error.request_id`.
 
 ## Environment variables (backend)
 
-The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
+The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `CHATBOT_LLM_BASE_URL`, `CHATBOT_LLM_API_KEY`, `CHATBOT_LLM_MODEL`, `CHATBOT_TUNNEL_KEY`, `CHATBOT_EMBEDDING_BASE_URL`, `CHATBOT_EMBEDDING_API_KEY`, `CHATBOT_EMBEDDING_MODEL`, `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
 
 On networks where Node's built-in DNS lookup cannot resolve the cluster (for example when the local resolver is a loopback stub), the API falls back to `8.8.8.8` and `1.1.1.1` for `mongodb+srv` URLs. Set `MONGODB_DNS_SERVERS` to use other DNS servers. The cluster user needs `readWriteAnyDatabase` role; `dropDatabase` is not needed because the reset command deletes documents, not databases.
 
@@ -194,9 +252,17 @@ Keep keys in environment variables or a local `.env` file (already ignored by gi
 3. **Updates:** no WebSocket gateway yet. Open trip screens poll REST every 2.5 s, the driver app polls offers every 2.5 s and nearby requests every 4 s, and sends its location every 3 s on a trip (every 5 s while online on the home map). WebSocket contracts are fixed in TRD 5.5 and can replace the polling later.
 4. **Maps:** Leaflet + OpenStreetMap tiles + Nominatim search run with no API key, so maps work out of the box. If Leaflet or the internet is not available, a simple offline fallback map still lets users set points. Customers and drivers never enter latitude/longitude numbers. The backend still uses haversine × 1.35 for fare distance until Google Routes is wired with a key.
 5. **Admin console sign-in:** staff phone + OTP from the existing API, not email + password + TOTP MFA. Driver KYC document previews are not shown because upload is not built.
-6. **Not built yet:** trip share links (FR-18), SOS / emergency contacts (FR-19), fare split (FR-09/FR-14), PDF invoices by email, push notifications, driver KYC document upload, daily-series charts in the admin dashboard, production Postgres/PostGIS adapter.
+6. **Chatbot storage and runtime:** the chatbot TRD asks for PostgreSQL 16 with pgvector + tsvector, Redis and SQS. This deployment keeps the existing MongoDB database, so `rag_chunks`, `chat_sessions`, `chat_messages` and `ai_feedback` are collections with the same fields; dense cosine similarity and BM25 ranking run in the API process (the corpus is small), the 60-second hot-chunk cache and the sliding-window rate limiter are in memory, and an unanswerable question is written to the `chat_support_tickets` collection instead of an SQS queue. The session/message/feedback API contracts, tenant scoping, PII redaction, circuit breaker and fallbacks follow the TRD.
+7. **Not built yet:** trip share links (FR-18), SOS / emergency contacts (FR-19), fare split (FR-09/FR-14), PDF invoices by email, push notifications, driver KYC document upload, daily-series charts in the admin dashboard, production Postgres/PostGIS adapter, a cross-encoder reranker, and the weekly Recall@5 / MRR evaluation job.
 
 ## Verification done
+
+- AI hybrid RAG chatbot (this change):
+  - `npm run build` passes (validation then API).
+  - Policy, session, feedback and health checks against a test database (`MONGODB_DB=cargo_chatbot_test`, port 3100, no model key): 27 of 27 passed. A real booking was created, then a waiting-charge question cited FR-08, a booking question cited the booking record, `VEHICLE_TYPE_NOT_ALLOWED` was found by exact lookup, a vague question returned topic buttons, a second rider could not see the first rider's booking or session, feedback and escalation worked, the admin health page returned the index and queue, a rider got 403 on it, and the 11th question in a minute returned `RATE_LIMITED`.
+  - Model path against a local OpenAI-compatible stub (port 3102): the model answer used the retrieved context, the `X-Chatbot-API-Key` and bearer headers arrived, `[1]` became a citation, and the query used the dense layer with stored embeddings (7 of 7 checks).
+  - Degradation: after the stub was stopped, answers switched to the static unavailable message with a support ticket, and the breaker went to OPEN (3 of 3 checks).
+  - Not checked: the widget's look and touch flow in a browser (only that `/shared/chatbot.js`, `/shared/chatbot.css` and the three app pages return 200 and reference the widget), a real OpenAI or Colab endpoint, real embedding quality (the local stub used hashed bag-of-words vectors), and the Recall@5 / MRR quality targets.
 
 - Android APK (this change):
   - Built `mobile/cargo.apk` with the Android SDK build-tools 35 (no Gradle): aapt2, javac, d8, zipalign, apksigner. `apksigner verify` passes (APK Signature Scheme v2 and v3), `zipalign -c 4` passes.

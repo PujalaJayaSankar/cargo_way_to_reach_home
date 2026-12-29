@@ -140,3 +140,24 @@ export const rateCardCreateSchema = z.object({
 });
 
 export const configPatchSchema = z.record(z.unknown());
+
+/** AI hybrid RAG chatbot (chatbot PRD/TRD v1.3). */
+export const chatQuerySchema = z.object({
+  sessionId: z.string().min(1).max(80).optional(),
+  query: z.string().trim().min(2, 'Type a question').max(1000),
+});
+
+export const chatSessionCreateSchema = z.object({
+  title: z.string().trim().max(120).optional(),
+});
+
+export const chatFeedbackSchema = z.object({
+  messageId: z.string().min(1).max(80),
+  rating: z.union([z.literal(1), z.literal(-1)]),
+  comment: z.string().trim().max(500).optional(),
+});
+
+export const chatEscalateSchema = z.object({
+  sessionId: z.string().min(1).max(80).optional(),
+  query: z.string().trim().max(1000).optional(),
+});

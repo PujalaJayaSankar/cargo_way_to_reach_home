@@ -1,0 +1,44 @@
+# Run the whole app locally in Podman: the API with the web apps, plus MongoDB.
+# Start: podman compose up -d --build
+# Open:  http://localhost:3000/
+# Stop:  podman compose down
+services:
+  mongo:
+    image: docker.io/library/mongo:7
+    restart: unless-stopped
+    volumes:
+      - cargo-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: localhost/cargo-app:local
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: "3000"
+      # Local MongoDB in this Podman network. Database name: cargo.
+      MONGODB_URL: mongodb://mongo:27017/cargo
+      # Local mode, not "production": the login code shows on the screen
+      # instead of being sent by SMS. No Twilio account is needed locally.
+      NODE_ENV: development
+      ADMIN_PHONE: "+917995807245"
+      ADMIN_NAME: Rafi
+      JWT_SECRET: local-dev-secret-change-me
+      ESTIMATE_SECRET: local-dev-estimate-secret
+      SEED_ON_START: "true"
+      SCHEDULER_ENABLED: "true"
+    ports:
+      - "3000:3000"
+
+volumes:
+  cargo-mongo-data:

@@ -10,6 +10,11 @@ import { PaymentService } from './payment/payment.service';
 import { RatingService } from './rating/rating.service';
 import { DisputeService } from './dispute/dispute.service';
 import { AdminService } from './admin/admin.service';
+import { ChatbotService } from './chatbot/chatbot.service';
+import { ChatbotController, ChatController } from './chatbot/chatbot.controller';
+import { EmbeddingsService } from './chatbot/embeddings.service';
+import { LlmService } from './chatbot/llm.service';
+import { RetrievalService } from './chatbot/retrieval.service';
 import { SchedulerService } from './scheduler.service';
 import {
   AuthController, HealthController, MeController,
@@ -31,6 +36,8 @@ import { AdminController } from './admin/admin.controller';
     DisputeController,
     DriverController,
     OfferController,
+    ChatbotController,
+    ChatController,
     AdminController,
   ],
   providers: [
@@ -45,6 +52,10 @@ import { AdminController } from './admin/admin.controller';
     RatingService,
     DisputeService,
     AdminService,
+    EmbeddingsService,
+    LlmService,
+    RetrievalService,
+    ChatbotService,
     SchedulerService,
   ],
 })

@@ -1257,6 +1257,20 @@ textarea:focus {
   }
 }
 
+/* Assistant page helpers */
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.muted {
+  color: var(--cargo-color-slate);
+}
+
+.small {
+  font-size: 13px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

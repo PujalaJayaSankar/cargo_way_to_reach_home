@@ -75,6 +75,7 @@
     { path: '/refunds', label: 'Refunds', icon: 'refunds', roles: ['ADMIN'] },
     { path: '/rate-cards', label: 'Rate Cards', icon: 'rates', roles: ['ADMIN'] },
     { path: '/config', label: 'Config', icon: 'config', roles: ['ADMIN', 'OPS'] },
+    { path: '/assistant', label: 'Assistant', icon: 'disputes', roles: ['ADMIN', 'SUPPORT', 'OPS'] },
   ];
 
   const CONFIG_GROUPS = [
@@ -120,6 +121,17 @@
     {
       title: 'Safety',
       items: [['max_emergency_contacts', 'Maximum emergency contacts', 'contacts']],
+    },
+    {
+      title: 'AI assistant',
+      items: [
+        ['chatbot_rate_limit_user_per_min', 'Questions per minute for riders and drivers', 'per minute'],
+        ['chatbot_rate_limit_staff_per_min', 'Questions per minute for staff', 'per minute'],
+        ['chatbot_confidence_threshold', 'Answer confidence gate', '0 to 1'],
+        ['chatbot_top_k', 'Policy chunks given to the model', 'chunks'],
+        ['chatbot_llm_timeout_ms', 'Model timeout', 'ms'],
+        ['chatbot_embedding_timeout_ms', 'Embedding timeout', 'ms'],
+      ],
     },
   ];
 
@@ -1516,6 +1528,104 @@
     body.replaceChildren(callout, h('div', { class: 'config-grid' }, groupNodes), bar);
   }
 
+  // ------------------------------------------------------------------ assistant health
+
+  function healthStat(label, value, hint) {
+    return h('div', { class: 'kpi' },
+      h('div', { class: 'kpi-label' }, label),
+      h('div', { class: 'kpi-value' }, value),
+      hint ? h('div', { class: 'kpi-sub' }, hint) : null);
+  }
+
+  async function viewAssistant(root) {
+    const token = state.renderToken;
+    root.replaceChildren(loadingBlock('Loading assistant health…'));
+    let health;
+    let queue;
+    try {
+      const results = await Promise.all([api('/admin/chatbot/health'), api('/admin/chatbot/tickets')]);
+      health = results[0];
+      queue = results[1];
+    } catch (err) {
+      if (token !== state.renderToken) return;
+      root.replaceChildren(errorBlock(err, () => viewAssistant(root)));
+      return;
+    }
+    if (token !== state.renderToken) return;
+
+    const ms = (v) => (v === null || v === undefined ? '—' : v + ' ms');
+    const pct = (v) => (v === null || v === undefined ? '—' : Math.round(v * 100) + '%');
+    const llm = health.llm || {};
+    const breaker = llm.circuit_breaker || 'closed';
+    const tone = breaker === 'open' ? 'danger' : breaker === 'half_open' ? 'warning' : 'success';
+    const index = health.retrieval ? health.retrieval.index : {};
+    const feedback = health.feedback || {};
+
+    const head = h('div', { class: 'page-head' },
+      h('div', {},
+        h('h1', {}, 'Assistant'),
+        h('p', { class: 'page-sub' }, 'AI RAG chatbot health, retrieval index and the questions that need a human agent.')),
+      h('div', { class: 'page-actions' },
+        h('button', { class: 'btn btn-outline', type: 'button', onclick: () => viewAssistant(root) }, icon('refresh'), 'Refresh')));
+
+    const statusCard = h('div', { class: 'card' },
+      h('h2', {}, 'Model worker'),
+      h('div', { class: 'kpi-grid' },
+        healthStat('Status', health.status === 'ok' ? 'OK' : 'Degraded', health.status === 'ok' ? 'Answering questions' : 'Falling back to policy text'),
+        healthStat('Circuit breaker', breaker.replace('_', ' '), `${llm.consecutive_failures || 0} failures in a row`),
+        healthStat('Tunnel URL', llm.tunnel_url_set ? 'Set' : 'Not set', llm.configured ? 'Model key set' : 'No model key yet'),
+        healthStat('Embeddings', health.embeddings && health.embeddings.configured ? 'On' : 'Off', health.embeddings ? health.embeddings.model : '')),
+      h('p', { class: 'muted small' },
+        'Last health check: ' + (llm.last_health_check && llm.last_health_check.checked_at ? fmtDateTime(llm.last_health_check.checked_at) : 'not run yet') +
+        ' · cooldown ' + Math.round((llm.cooldown_ms || 0) / 1000) + ' s'));
+
+    const latencyCard = h('div', { class: 'card' },
+      h('h2', {}, 'Latency (SLO: retrieval p95 < 150 ms, first token < 1500 ms)'),
+      h('div', { class: 'kpi-grid' },
+        healthStat('Retrieval p95', ms(health.retrieval && health.retrieval.latency_ms ? health.retrieval.latency_ms.p95 : null), (health.retrieval && health.retrieval.latency_ms ? health.retrieval.latency_ms.samples : 0) + ' samples'),
+        healthStat('Model p95', ms(llm.latency_ms ? llm.latency_ms.p95 : null), (llm.latency_ms ? llm.latency_ms.samples : 0) + ' calls'),
+        healthStat('Answer p95', ms(health.answer_latency_ms ? health.answer_latency_ms.p95 : null), 'End to end')));
+
+    const indexCard = h('div', { class: 'card' },
+      h('h2', {}, 'Retrieval index'),
+      h('div', { class: 'kpi-grid' },
+        healthStat('Chunks', String(index.total || 0), `${index.global || 0} global`),
+        healthStat('With vectors', String(index.embedded || 0), 'Dense layer ready')),
+      h('p', { class: 'muted small' },
+        'By source: ' + Object.entries(index.by_source || {}).map(([k, v]) => `${k} ${v}`).join(' · ')));
+
+    const feedbackCard = h('div', { class: 'card' },
+      h('h2', {}, 'Answer feedback'),
+      h('div', { class: 'kpi-grid' },
+        healthStat('Positive ratio', pct(feedback.positive_ratio), `${feedback.positive || 0} up · ${feedback.negative || 0} down`),
+        healthStat('Ratings', String(feedback.total || 0), 'Target: 85% positive'),
+        healthStat('Support queue', String(health.support_queue ? health.support_queue.pending : 0), 'Pending tickets')),
+      h('p', { class: 'muted small' },
+        `Limits: ${health.rate_limit ? health.rate_limit.user_per_minute : '—'} questions per minute for riders and drivers, ` +
+        `${health.rate_limit ? health.rate_limit.staff_per_minute : '—'} for staff · confidence gate ` +
+        `${health.settings ? health.settings.confidence_threshold : '—'} · assistant ${health.settings && health.settings.enabled === false ? 'off' : 'on'}`));
+
+    const tickets = (queue && queue.tickets) || [];
+    const ticketRows = tickets.map((t) =>
+      h('tr', {},
+        h('td', {}, fmtDateTime(t.created_at)),
+        h('td', {}, t.role),
+        h('td', {}, t.reason === 'user_requested' ? 'Asked for a human' : 'Assistant unavailable'),
+        h('td', {}, t.query),
+        h('td', {}, t.status)));
+
+    const queueCard = h('div', { class: 'card' },
+      h('h2', {}, 'Human support queue'),
+      tickets.length === 0
+        ? h('p', { class: 'muted' }, 'No open questions. The assistant answered everything from policy and booking data.')
+        : h('div', { class: 'table-wrap' },
+          h('table', { class: 'table' },
+            h('thead', {}, h('tr', {}, h('th', {}, 'Time'), h('th', {}, 'Role'), h('th', {}, 'Reason'), h('th', {}, 'Question'), h('th', {}, 'Status'))),
+            h('tbody', {}, ticketRows))));
+
+    root.replaceChildren(head, h('div', { class: 'stack' }, statusCard, latencyCard, indexCard, feedbackCard, queueCard));
+  }
+
   // ------------------------------------------------------------------ routes
 
   const ROUTES = {
@@ -1526,6 +1636,7 @@
     '/refunds': { title: 'Refunds', roles: ['ADMIN'], view: viewRefunds },
     '/rate-cards': { title: 'Rate Cards', roles: ['ADMIN'], view: viewRateCards },
     '/config': { title: 'Config', roles: ['ADMIN', 'OPS'], view: viewConfig },
+    '/assistant': { title: 'Assistant', roles: ['ADMIN', 'SUPPORT', 'OPS'], view: viewAssistant },
   };
 
   // ------------------------------------------------------------------ idle timeout + boot

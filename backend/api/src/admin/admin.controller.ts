@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards }
 import { AdminService } from './admin.service';
 import { DisputeService } from '../dispute/dispute.service';
 import { PaymentService } from '../payment/payment.service';
+import { ChatbotService } from '../chatbot/chatbot.service';
 import { AuthGuard, CurrentUser, RequestUser } from '../auth/auth.guard';
 import { forbidden, parseWith } from '../common/errors';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly disputes: DisputeService,
     private readonly payments: PaymentService,
+    private readonly chatbot: ChatbotService,
   ) {}
 
   @Get('analytics/overview')
@@ -79,6 +81,24 @@ export class AdminController {
   resolveDispute(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() body: unknown) {
     const input = parseWith(disputeResolveSchema, body);
     return this.disputes.resolve(user, id, input.resolution, input.note, input.refund_amount);
+  }
+
+  /** AI assistant diagnostics: tunnel, worker latency, circuit breaker, index, feedback (chatbot TRD 5). */
+  @Get('chatbot/health')
+  chatbotHealth(@CurrentUser() user: RequestUser) {
+    if (!['ADMIN', 'SUPPORT', 'OPS'].includes(user.role)) {
+      throw forbidden('You do not have access to assistant diagnostics.');
+    }
+    return this.chatbot.health();
+  }
+
+  /** Questions the assistant could not answer, or that the user sent to a human agent. */
+  @Get('chatbot/tickets')
+  chatbotTickets(@CurrentUser() user: RequestUser) {
+    if (!['ADMIN', 'SUPPORT', 'OPS'].includes(user.role)) {
+      throw forbidden('You do not have access to the support queue.');
+    }
+    return this.chatbot.listTickets();
   }
 
   @Get('refunds')

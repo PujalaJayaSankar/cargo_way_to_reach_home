@@ -94,5 +94,26 @@ export async function ensureIndexes(db: Db): Promise<void> {
     db.collection('admin_audit_logs').createIndexes([
       { key: { created_at: 1 }, name: 'audit_created_ix' },
     ]),
+    // AI hybrid RAG chatbot (TRD 4). Replaces the SQL tables of the same names.
+    db.collection('chat_sessions').createIndexes([
+      { key: { id: 1 }, name: 'chat_sessions_id_uq', unique: true },
+      { key: { user_id: 1, updated_at: -1 }, name: 'chat_sessions_user_ix' },
+    ]),
+    db.collection('chat_messages').createIndexes([
+      { key: { id: 1 }, name: 'chat_messages_id_uq', unique: true },
+      { key: { session_id: 1, created_at: 1 }, name: 'chat_messages_session_ix' },
+    ]),
+    db.collection('ai_feedback').createIndexes([
+      { key: { message_id: 1, user_id: 1 }, name: 'ai_feedback_one_per_user_uq', unique: true },
+      { key: { rating: 1 }, name: 'ai_feedback_rating_ix' },
+    ]),
+    db.collection('rag_chunks').createIndexes([
+      { key: { id: 1 }, name: 'rag_chunks_id_uq', unique: true },
+      { key: { tenant_owner_id: 1, source_type: 1 }, name: 'rag_chunks_tenant_ix' },
+    ]),
+    db.collection('chat_support_tickets').createIndexes([
+      { key: { status: 1, created_at: 1 }, name: 'chat_tickets_status_ix' },
+      { key: { user_id: 1, created_at: -1 }, name: 'chat_tickets_user_ix' },
+    ]),
   ]);
 }

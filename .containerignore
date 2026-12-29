@@ -1,0 +1,11 @@
+# Files that do not go into the image build context.
+.git
+.freebuff
+node_modules
+**/node_modules
+**/dist
+**/.env
+*.log
+mobile
+scripts
+backend/api/test
