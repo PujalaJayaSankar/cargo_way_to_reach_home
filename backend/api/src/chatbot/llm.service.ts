@@ -12,15 +12,13 @@ export interface LlmReply {
 }
 
 type BreakerState = 'closed' | 'open' | 'half_open';
-type LlmProvider = 'openai' | 'dify';
 
 /**
- * Chat model proxy (TRD 1, 7).
+ * Chat model client (TRD 1, 7).
  *
- * The model worker runs behind a tunnel (Google Colab + Cloudflare). Clients never
- * call it: the API adds the pre-shared `X-Chatbot-API-Key` header and forwards the
- * request. The base URL can be changed at run time by an admin setting
- * (`chatbot_llm_base_url`), so a new tunnel address needs no restart.
+ * Calls a Gemini model through Google's OpenAI-compatible endpoint
+ * (`{base}/chat/completions`). Clients never call the model: the API adds the
+ * `Authorization: Bearer <CHATBOT_LLM_API_KEY>` header and sends the prompt.
  *
  * Circuit breaker: 3 consecutive failures (timeout or 5xx) open the breaker for a
  * 60 s cooldown; one test request is allowed after that (half-open).
@@ -52,40 +50,26 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
     if (this.healthTimer) clearInterval(this.healthTimer);
   }
 
-  /** Model endpoint. The admin setting wins over the environment. */
+  /** Model endpoint. The environment wins over the stored admin setting. */
   async baseUrl(): Promise<string> {
     const fromDb = (await this.config.get<string>('chatbot_llm_base_url')) || '';
-    const url = fromDb || process.env.CHATBOT_LLM_BASE_URL || '';
+    const url = process.env.CHATBOT_LLM_BASE_URL || fromDb || '';
     return url.replace(/\/+$/, '');
   }
 
-  /**
-   * Which API to call. `CHATBOT_LLM_PROVIDER=dify` selects Dify. Without the
-   * flag, a Dify app key (`app-...`) selects Dify automatically.
-   */
-  provider(): LlmProvider {
-    const env = (process.env.CHATBOT_LLM_PROVIDER || '').trim().toLowerCase();
-    if (env === 'dify' || env === 'openai') return env;
-    if ((process.env.CHATBOT_LLM_API_KEY || '').trim().startsWith('app-')) return 'dify';
-    return 'openai';
-  }
-
   model(): string {
-    if (process.env.CHATBOT_LLM_MODEL) return process.env.CHATBOT_LLM_MODEL;
-    return this.provider() === 'dify' ? 'dify-app' : 'gpt-4o-mini';
+    return process.env.CHATBOT_LLM_MODEL || 'gemini-3.5-flash-lite';
   }
 
-  /** A model needs a URL and either a bearer key or the tunnel key. */
+  /** A model needs a URL and a bearer key. */
   async configured(): Promise<boolean> {
     const url = await this.baseUrl();
-    return Boolean(url && (process.env.CHATBOT_LLM_API_KEY || process.env.CHATBOT_TUNNEL_KEY));
+    return Boolean(url && process.env.CHATBOT_LLM_API_KEY);
   }
 
   private headers(): Record<string, string> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (process.env.CHATBOT_LLM_API_KEY) headers.Authorization = `Bearer ${process.env.CHATBOT_LLM_API_KEY}`;
-    const tunnelKey = process.env.CHATBOT_TUNNEL_KEY;
-    if (tunnelKey) headers['X-Chatbot-API-Key'] = tunnelKey;
     return headers;
   }
 
@@ -130,10 +114,26 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const text =
-        this.provider() === 'dify'
-          ? await this.callDify(url, messages, controller.signal)
-          : await this.callOpenAi(url, messages, controller.signal);
+      const res = await fetch(`${url}/chat/completions`, {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({
+          model: this.model(),
+          messages,
+          temperature: 0.1,
+          max_tokens: 400,
+          stream: false,
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        this.recordFailure();
+        throw new Error(`LLM_HTTP_${res.status}`);
+      }
+      const data = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const text = data.choices?.[0]?.message?.content?.trim();
       const latency = Date.now() - started;
       if (!text) {
         this.recordFailure();
@@ -157,72 +157,9 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** OpenAI-compatible API: POST {base}/chat/completions. */
-  private async callOpenAi(url: string, messages: LlmMessage[], signal: AbortSignal): Promise<string | undefined> {
-    const res = await fetch(`${url}/chat/completions`, {
-      method: 'POST',
-      headers: this.headers(),
-      body: JSON.stringify({
-        model: this.model(),
-        messages,
-        temperature: 0.1,
-        max_tokens: 400,
-        stream: false,
-      }),
-      signal,
-    });
-    if (!res.ok) {
-      this.recordFailure();
-      throw new Error(`LLM_HTTP_${res.status}`);
-    }
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    return data.choices?.[0]?.message?.content?.trim();
-  }
-
   /**
-   * Dify app API: POST {base}/chat-messages (Chat, Chatflow and Agent apps).
-   * Base URL must include the version, for example https://api.dify.ai/v1.
-   * Dify runs its own prompt, knowledge base and question classifier, so the
-   * full prompt (numbered local context + history + question) goes in `query`.
-   */
-  private async callDify(url: string, messages: LlmMessage[], signal: AbortSignal): Promise<string | undefined> {
-    const res = await fetch(`${url}/chat-messages`, {
-      method: 'POST',
-      headers: this.headers(),
-      body: JSON.stringify({
-        inputs: {},
-        query: this.difyQuery(messages),
-        response_mode: 'blocking',
-        user: 'cargo-platform',
-        conversation_id: '',
-      }),
-      signal,
-    });
-    if (!res.ok) {
-      this.recordFailure();
-      throw new Error(`LLM_HTTP_${res.status}`);
-    }
-    const data = (await res.json()) as { answer?: string };
-    return data.answer?.trim();
-  }
-
-  private difyQuery(messages: LlmMessage[]): string {
-    const system = messages.find((m) => m.role === 'system')?.content;
-    const turns = messages
-      .filter((m) => m.role !== 'system')
-      .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`);
-    return [...(system ? [system] : []), ...turns].join('\n\n');
-  }
-
-  /**
-   * Model health probe (TRD 7).
-   *
-   * OpenAI-compatible: a plain server (for example Qwen in Colab) has no
-   * `/health` route and answers 404. Any HTTP answer below 500 means the
-   * endpoint is up, so it must not open the circuit breaker.
-   * Dify: GET {base}/parameters with the app key; only a 2xx answer is up.
+   * Model health probe (TRD 7): GET {base}/models with the key.
+   * A 2xx answer means the endpoint and the key are good.
    */
   async ping(): Promise<{ ok: boolean; status: number | null; latency_ms: number }> {
     const started = Date.now();
@@ -231,15 +168,11 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
       return { ok: false, status: null, latency_ms: 0 };
     }
     const url = await this.baseUrl();
-    const isDify = this.provider() === 'dify';
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
+    const timer = setTimeout(() => controller.abort(), 5000);
     try {
-      const res = await fetch(`${url}/${isDify ? 'parameters' : 'health'}`, {
-        headers: this.headers(),
-        signal: controller.signal,
-      });
-      const up = isDify ? res.ok : res.status < 500;
+      const res = await fetch(`${url}/models`, { headers: this.headers(), signal: controller.signal });
+      const up = res.ok;
       if (up) this.recordSuccess(Date.now() - started);
       else this.recordFailure();
       this.lastHealth = { ok: up, status: res.status, checked_at: new Date().toISOString() };
@@ -264,7 +197,6 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
     const url = await this.baseUrl();
     return {
       configured: await this.configured(),
-      provider: this.provider(),
       tunnel_url_set: Boolean(url),
       model: this.model(),
       circuit_breaker: this.breakerState(),

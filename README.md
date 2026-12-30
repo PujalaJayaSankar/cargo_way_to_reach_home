@@ -100,7 +100,7 @@ The chatbot from `PRD - AI Hybrid RAG Chatbot (Cargo Platform).pdf` and `TRD - A
 - `policy-corpus.ts` — grounded policy chunks for FR-02, FR-04, FR-05, FR-08, FR-16, FR-20, driver and payment rules, plus the error-code glossary (`VEHICLE_TYPE_NOT_ALLOWED`, `ESTIMATE_EXPIRED`, ...).
 - `retrieval.service.ts` — hybrid search in the `rag_chunks` collection: dense candidates from stored embeddings (cosine, top 20) and sparse BM25 candidates over stored terms (top 20), merged with reciprocal rank fusion (k = 60), top 5 chunks. Global policy rows have `tenant_owner_id = null`; booking, payment, refund and dispute rows carry the user id, so the tenant filter runs before ranking.
 - `chatbot.service.ts` — sessions, messages, feedback, rate limit (10 questions a minute for riders and drivers, 60 for staff), the booking corpus rebuild (last 10 bookings with event log, payments, refunds, disputes), prompt assembly, confidence gate and the human hand-off.
-- `llm.service.ts` — proxy to the model. The client never sees the key: the API adds `Authorization: Bearer <CHATBOT_LLM_API_KEY>` and `X-Chatbot-API-Key: <CHATBOT_TUNNEL_KEY>`. It speaks the OpenAI API (`POST {base}/chat/completions`) or the Dify app API (`POST {base}/chat-messages`, selected by `CHATBOT_LLM_PROVIDER=dify` or an `app-...` key). Circuit breaker: 3 failures (timeout or 5xx) open the breaker for 60 s, then one test request (half-open). A health probe runs every 30 s.
+- `llm.service.ts` — client for Google Gemini through its OpenAI-compatible endpoint (`POST {base}/chat/completions`). The client never sees the key: the API adds `Authorization: Bearer <CHATBOT_LLM_API_KEY>`. Circuit breaker: 3 failures (timeout or 5xx) open the breaker for 60 s, then one test request (half-open). A health probe (`GET {base}/models`) runs every 30 s.
 - `pii.ts` — phone numbers, card numbers, OTP digits, GPS pairs and street-level addresses are removed before the text reaches the model or the index.
 
 **Answer modes**
@@ -112,31 +112,16 @@ The chatbot from `PRD - AI Hybrid RAG Chatbot (Cargo Platform).pdf` and `TRD - A
 | `degraded` | Model timeout, 5xx, breaker open | "The AI assistant is temporarily unavailable", and the question is put in the support queue |
 | `clarify` | Confidence below `chatbot_confidence_threshold` (0.65) | Topic buttons instead of a generated answer (no hallucination) |
 
-**Set your own API key** (no restart of the app is needed after a code change, only a restart for env changes):
-
-```bash
-# in backend/api/.env
-CHATBOT_LLM_BASE_URL=https://api.openai.com/v1   # or your Colab tunnel URL
-CHATBOT_LLM_API_KEY=sk-...
-CHATBOT_LLM_MODEL=gpt-4o-mini
-CHATBOT_TUNNEL_KEY=change-me                      # optional, sent as X-Chatbot-API-Key
-CHATBOT_EMBEDDING_BASE_URL=https://api.openai.com/v1
-CHATBOT_EMBEDDING_API_KEY=sk-...                  # same key is fine
-CHATBOT_EMBEDDING_MODEL=text-embedding-3-small
-```
-
-Any OpenAI-compatible `/chat/completions` and `/embeddings` endpoint works. A Colab worker behind a tunnel must also answer `GET /health`. Without keys the assistant still answers from the policy corpus (extractive mode). Keep the keys in `backend/api/.env` or the server environment; never in the frontend files.
-
-**Google Gemini**: use the OpenAI-compatible endpoint and a key from https://aistudio.google.com/apikey.
+**Set your Gemini API key** (restart the backend after you change `.env`):
 
 ```bash
 # in backend/api/.env
 CHATBOT_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
-CHATBOT_LLM_API_KEY=AIza...
-CHATBOT_LLM_MODEL=gemini-2.5-flash
+CHATBOT_LLM_API_KEY=AQ...
+CHATBOT_LLM_MODEL=gemini-3.5-flash-lite
 ```
 
-Restart the backend after you change `.env`.
+Get the key from https://aistudio.google.com/apikey. Put the key in `CHATBOT_LLM_API_KEY`; the base URL goes in `CHATBOT_LLM_BASE_URL`. Without a key the assistant still answers from the policy corpus (extractive mode). Keep the key in `backend/api/.env` or the server environment; never in the frontend files. Check `GET /api/v1/admin/chatbot/health` as admin: `configured` must be `true`.
 
 **Admin console**
 

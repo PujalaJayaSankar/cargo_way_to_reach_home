@@ -10,7 +10,7 @@ export interface EmbeddingResult {
  * Embedding client (TRD 2, dense layer).
  *
  * Any OpenAI-compatible /embeddings endpoint works: OpenAI, a local model server,
- * or the Colab worker. The key and URL stay on the server. When the call fails or
+ * or another provider. The key and URL stay on the server. When the call fails or
  * is slower than the 500 ms budget, the retrieval layer falls back to keyword
  * search only (TRD 7 "Embedding Timeout Fallback").
  */

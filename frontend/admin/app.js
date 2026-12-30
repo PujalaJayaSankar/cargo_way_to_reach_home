@@ -1573,7 +1573,7 @@
       h('div', { class: 'kpi-grid' },
         healthStat('Status', health.status === 'ok' ? 'OK' : 'Degraded', health.status === 'ok' ? 'Answering questions' : 'Falling back to policy text'),
         healthStat('Circuit breaker', breaker.replace('_', ' '), `${llm.consecutive_failures || 0} failures in a row`),
-        healthStat('Tunnel URL', llm.tunnel_url_set ? 'Set' : 'Not set', llm.configured ? 'Model key set' : 'No model key yet'),
+        healthStat('Model URL', llm.tunnel_url_set ? 'Set' : 'Not set', llm.configured ? 'Model key set' : 'No model key yet'),
         healthStat('Embeddings', health.embeddings && health.embeddings.configured ? 'On' : 'Off', health.embeddings ? health.embeddings.model : '')),
       h('p', { class: 'muted small' },
         'Last health check: ' + (llm.last_health_check && llm.last_health_check.checked_at ? fmtDateTime(llm.last_health_check.checked_at) : 'not run yet') +
