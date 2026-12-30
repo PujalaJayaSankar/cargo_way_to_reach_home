@@ -28,7 +28,7 @@ export const CONFIG_DEFAULTS: Record<string, number | string | boolean> = {
   // in the admin config page applies without a restart (hot reload).
   chatbot_enabled: true,
   chatbot_llm_base_url: '',
-  chatbot_llm_timeout_ms: 5000,
+  chatbot_llm_timeout_ms: 15000,
   chatbot_embedding_timeout_ms: 500,
   chatbot_top_k: 5,
   chatbot_confidence_threshold: 0.65,

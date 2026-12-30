@@ -100,7 +100,7 @@ The chatbot from `PRD - AI Hybrid RAG Chatbot (Cargo Platform).pdf` and `TRD - A
 - `policy-corpus.ts` — grounded policy chunks for FR-02, FR-04, FR-05, FR-08, FR-16, FR-20, driver and payment rules, plus the error-code glossary (`VEHICLE_TYPE_NOT_ALLOWED`, `ESTIMATE_EXPIRED`, ...).
 - `retrieval.service.ts` — hybrid search in the `rag_chunks` collection: dense candidates from stored embeddings (cosine, top 20) and sparse BM25 candidates over stored terms (top 20), merged with reciprocal rank fusion (k = 60), top 5 chunks. Global policy rows have `tenant_owner_id = null`; booking, payment, refund and dispute rows carry the user id, so the tenant filter runs before ranking.
 - `chatbot.service.ts` — sessions, messages, feedback, rate limit (10 questions a minute for riders and drivers, 60 for staff), the booking corpus rebuild (last 10 bookings with event log, payments, refunds, disputes), prompt assembly, confidence gate and the human hand-off.
-- `llm.service.ts` — proxy to the model worker. The client never sees the tunnel URL: the API adds `Authorization: Bearer <CHATBOT_LLM_API_KEY>` and `X-Chatbot-API-Key: <CHATBOT_TUNNEL_KEY>`. Circuit breaker: 3 failures (timeout or 5xx) open the breaker for 60 s, then one test request (half-open). A health probe runs every 30 s.
+- `llm.service.ts` — proxy to the model. The client never sees the key: the API adds `Authorization: Bearer <CHATBOT_LLM_API_KEY>` and `X-Chatbot-API-Key: <CHATBOT_TUNNEL_KEY>`. It speaks the OpenAI API (`POST {base}/chat/completions`) or the Dify app API (`POST {base}/chat-messages`, selected by `CHATBOT_LLM_PROVIDER=dify` or an `app-...` key). Circuit breaker: 3 failures (timeout or 5xx) open the breaker for 60 s, then one test request (half-open). A health probe runs every 30 s.
 - `pii.ts` — phone numbers, card numbers, OTP digits, GPS pairs and street-level addresses are removed before the text reaches the model or the index.
 
 **Answer modes**
@@ -126,6 +126,17 @@ CHATBOT_EMBEDDING_MODEL=text-embedding-3-small
 ```
 
 Any OpenAI-compatible `/chat/completions` and `/embeddings` endpoint works. A Colab worker behind a tunnel must also answer `GET /health`. Without keys the assistant still answers from the policy corpus (extractive mode). Keep the keys in `backend/api/.env` or the server environment; never in the frontend files.
+
+**Dify app**: use the API base URL with `/v1` and the app API key from Dify -> your app -> Access API. Do not use the public share link (`udify.app/chat/...`).
+
+```bash
+# in backend/api/.env
+CHATBOT_LLM_PROVIDER=dify
+CHATBOT_LLM_BASE_URL=https://api.dify.ai/v1
+CHATBOT_LLM_API_KEY=app-...
+```
+
+Dify runs its own prompt, knowledge base and question classifier. The API sends the numbered local context, the chat history and the question as the `query` text, and reads `answer` from the reply.
 
 **Admin console**
 
@@ -229,7 +240,7 @@ Errors use the envelope from TRD 5.1: `error.code`, `error.message`, `error.deta
 
 ## Environment variables (backend)
 
-The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `CHATBOT_LLM_BASE_URL`, `CHATBOT_LLM_API_KEY`, `CHATBOT_LLM_MODEL`, `CHATBOT_TUNNEL_KEY`, `CHATBOT_EMBEDDING_BASE_URL`, `CHATBOT_EMBEDDING_API_KEY`, `CHATBOT_EMBEDDING_MODEL`, `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
+The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `CHATBOT_LLM_PROVIDER` (`openai` or `dify`), `CHATBOT_LLM_BASE_URL`, `CHATBOT_LLM_API_KEY`, `CHATBOT_LLM_MODEL`, `CHATBOT_TUNNEL_KEY`, `CHATBOT_EMBEDDING_BASE_URL`, `CHATBOT_EMBEDDING_API_KEY`, `CHATBOT_EMBEDDING_MODEL`, `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
 
 On networks where Node's built-in DNS lookup cannot resolve the cluster (for example when the local resolver is a loopback stub), the API falls back to `8.8.8.8` and `1.1.1.1` for `mongodb+srv` URLs. Set `MONGODB_DNS_SERVERS` to use other DNS servers. The cluster user needs `readWriteAnyDatabase` role; `dropDatabase` is not needed because the reset command deletes documents, not databases.
 
