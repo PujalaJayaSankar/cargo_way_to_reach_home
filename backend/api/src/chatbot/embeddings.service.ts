@@ -28,9 +28,12 @@ export class EmbeddingsService {
     return process.env.CHATBOT_EMBEDDING_MODEL || 'text-embedding-3-small';
   }
 
-  /** True when an embedding endpoint and a key are available. */
+  /** True when an embedding endpoint is set on purpose and a key is available. */
   configured(): boolean {
     if (process.env.CHATBOT_EMBEDDING_DISABLE_AUTH === 'true') return true;
+    // Do not fall back to the chat model URL or key. A chat-only worker
+    // (URL + key, no embeddings) runs keyword search only.
+    if (!process.env.CHATBOT_EMBEDDING_BASE_URL) return false;
     return Boolean(this.apiKey());
   }
 

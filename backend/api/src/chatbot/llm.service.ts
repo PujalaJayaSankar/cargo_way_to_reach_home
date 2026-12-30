@@ -160,7 +160,13 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Tunnel health probe (TRD 7). */
+  /**
+   * Tunnel health probe (TRD 7).
+   *
+   * A plain OpenAI-compatible server (for example Qwen in Colab) has no
+   * `/health` route and answers 404. Any HTTP answer below 500 means the
+   * endpoint is up, so it must not open the circuit breaker.
+   */
   async ping(): Promise<{ ok: boolean; status: number | null; latency_ms: number }> {
     const started = Date.now();
     if (!(await this.configured())) {
@@ -172,10 +178,11 @@ export class LlmService implements OnModuleInit, OnModuleDestroy {
     const timer = setTimeout(() => controller.abort(), 3000);
     try {
       const res = await fetch(`${url}/health`, { headers: this.headers(), signal: controller.signal });
-      if (res.ok) this.recordSuccess(Date.now() - started);
+      const up = res.status < 500;
+      if (up) this.recordSuccess(Date.now() - started);
       else this.recordFailure();
-      this.lastHealth = { ok: res.ok, status: res.status, checked_at: new Date().toISOString() };
-      return { ok: res.ok, status: res.status, latency_ms: Date.now() - started };
+      this.lastHealth = { ok: up, status: res.status, checked_at: new Date().toISOString() };
+      return { ok: up, status: res.status, latency_ms: Date.now() - started };
     } catch {
       this.recordFailure();
       this.lastHealth = { ok: false, status: null, checked_at: new Date().toISOString() };
