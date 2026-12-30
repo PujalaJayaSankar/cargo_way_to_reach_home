@@ -127,16 +127,16 @@ CHATBOT_EMBEDDING_MODEL=text-embedding-3-small
 
 Any OpenAI-compatible `/chat/completions` and `/embeddings` endpoint works. A Colab worker behind a tunnel must also answer `GET /health`. Without keys the assistant still answers from the policy corpus (extractive mode). Keep the keys in `backend/api/.env` or the server environment; never in the frontend files.
 
-**Dify app**: use the API base URL with `/v1` and the app API key from Dify -> your app -> Access API. Do not use the public share link (`udify.app/chat/...`).
+**Google Gemini**: use the OpenAI-compatible endpoint and a key from https://aistudio.google.com/apikey.
 
 ```bash
 # in backend/api/.env
-CHATBOT_LLM_PROVIDER=dify
-CHATBOT_LLM_BASE_URL=https://api.dify.ai/v1
-CHATBOT_LLM_API_KEY=app-...
+CHATBOT_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+CHATBOT_LLM_API_KEY=AIza...
+CHATBOT_LLM_MODEL=gemini-2.5-flash
 ```
 
-Dify runs its own prompt, knowledge base and question classifier. The API sends the numbered local context, the chat history and the question as the `query` text, and reads `answer` from the reply.
+Restart the backend after you change `.env`.
 
 **Admin console**
 
@@ -240,7 +240,7 @@ Errors use the envelope from TRD 5.1: `error.code`, `error.message`, `error.deta
 
 ## Environment variables (backend)
 
-The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `CHATBOT_LLM_PROVIDER` (`openai` or `dify`), `CHATBOT_LLM_BASE_URL`, `CHATBOT_LLM_API_KEY`, `CHATBOT_LLM_MODEL`, `CHATBOT_TUNNEL_KEY`, `CHATBOT_EMBEDDING_BASE_URL`, `CHATBOT_EMBEDDING_API_KEY`, `CHATBOT_EMBEDDING_MODEL`, `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
+The API reads `backend/api/.env` when it exists. Keys: `MONGODB_URL` (needed; example in `backend/api/.env.example`), `CHATBOT_LLM_BASE_URL`, `CHATBOT_LLM_API_KEY`, `CHATBOT_LLM_MODEL`, `CHATBOT_EMBEDDING_BASE_URL`, `CHATBOT_EMBEDDING_API_KEY`, `CHATBOT_EMBEDDING_MODEL`, `MONGODB_DB` (optional database name override), `MONGODB_DNS_SERVERS` (optional DNS servers for `mongodb+srv` lookup; see below), `PORT` (3000), `JWT_SECRET`, `ESTIMATE_SECRET`, `SEED_ON_START` (`true`), `SCHEDULER_ENABLED` (`true`), `ADMIN_PHONE`, `ADMIN_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `NODE_ENV` (when `production`, the OTP is sent by SMS and `dev_code` is not returned; locally it is logged and returned).
 
 On networks where Node's built-in DNS lookup cannot resolve the cluster (for example when the local resolver is a loopback stub), the API falls back to `8.8.8.8` and `1.1.1.1` for `mongodb+srv` URLs. Set `MONGODB_DNS_SERVERS` to use other DNS servers. The cluster user needs `readWriteAnyDatabase` role; `dropDatabase` is not needed because the reset command deletes documents, not databases.
 

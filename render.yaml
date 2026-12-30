@@ -41,8 +41,6 @@ services:
         sync: false
       # AI hybrid RAG chatbot. Set these after you have the model keys; empty means
       # the assistant answers with policy text only (extractive mode).
-      - key: CHATBOT_LLM_PROVIDER
-        sync: false
       - key: CHATBOT_LLM_BASE_URL
         sync: false
       - key: CHATBOT_LLM_API_KEY
